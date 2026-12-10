@@ -45,9 +45,7 @@ jobs:
             /usr/libexec/PlistBuddy -c "Add :$K:0 string UIInterfaceOrientationLandscapeRight" $P
             /usr/libexec/PlistBuddy -c "Add :$K:1 string UIInterfaceOrientationLandscapeLeft" $P
           done
-          # сайт игры — «свой» домен приложения: так WebView разрешает офлайн-кэш (service worker), как в Safari
-          /usr/libexec/PlistBuddy -c "Add :WKAppBoundDomains array" $P || true
-          /usr/libexec/PlistBuddy -c "Add :WKAppBoundDomains:0 string angel3330506.github.io" $P || true
+          # WKAppBoundDomains (офлайн-кэш через service worker) убран: на iOS 27 beta страница с ним падала и перезагружалась по кругу
           npx cap sync ios
       - name: Сборка без подписи
         run: |
@@ -56,9 +54,15 @@ jobs:
             -derivedDataPath build ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES="AppIconGold AppIconSilver" ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS=YES CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry ../../../Nardy.ipa Payload
-          ls -la ../../../Nardy.ipa
+          # запасная сборка: игра целиком из приложения (копия www), без сайта — на случай, если со страницей сайта в приложении что-то не так
+          python3 - Payload/App.app/capacitor.config.json <<'PY'
+          import json,sys
+          p=sys.argv[1]; c=json.load(open(p)); c.pop('server',None); json.dump(c,open(p,'w'),ensure_ascii=False,indent=1)
+          PY
+          zip -qry ../../../Nardy-local.ipa Payload
+          ls -la ../../../Nardy.ipa ../../../Nardy-local.ipa
       - name: Релиз
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete ios-latest -y --cleanup-tag || true
-          gh release create ios-latest Nardy.ipa --title "Нарды для iPhone (для Sideloadly)" --notes "Собрано из ${GITHUB_SHA::7}. Установка: Sideloadly на Windows/Mac, бесплатный Apple ID; подпись действует 7 дней."
+          gh release create ios-latest Nardy.ipa Nardy-local.ipa --title "Нарды для iPhone (для Sideloadly)" --notes "Собрано из ${GITHUB_SHA::7}. Установка: Sideloadly на Windows/Mac, бесплатный Apple ID; подпись действует 7 дней. Nardy-local.ipa — запасной вариант: игра внутри приложения, без сайта."

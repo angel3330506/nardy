@@ -12,7 +12,6 @@
     "contentInset": "never",
     "backgroundColor": "#0c0b0a",
     "scrollEnabled": false,
-    "limitsNavigationsToAppBoundDomains": true,
     "appendUserAgent": "NardyApp",
     "webContentsDebuggingEnabled": true
   }

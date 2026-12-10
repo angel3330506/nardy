@@ -344,12 +344,14 @@ border-radius:12px;opacity:0}
 #introCase{position:absolute;left:0;top:0;background:center/100% 100% no-repeat;will-change:transform;
   filter:drop-shadow(0 6px 0 #2a180c) drop-shadow(0 22px 26px rgba(0,0,0,.6)) drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 body.intro #menu .case{visibility:hidden}
-/* «Гравюра»: заставка «резец гравёра» — рисунок проступает на чистой крышке, за фронтом бежит светящийся кончик резца */
+/* «Гравюра»: заставка «проявление» — из темноты выходит чистая белая крышка, по акрилу проходит блик света, за ним проступает рисунок; в конце по клинку пробегает отблеск */
 #introCase .engr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#introCase .burin{position:absolute;left:50%;top:50%;width:3.4%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .25s;
-  background:radial-gradient(circle,#fff 0,#fff4d2 26%,rgba(255,204,120,.6) 52%,rgba(255,190,90,0) 74%);box-shadow:0 0 16px 7px rgba(255,200,110,.5)}
-#introCase .swordFlash{position:absolute;left:47.9%;top:27.6%;width:26%;height:7%;translate:-50% -50%;rotate:-18deg;border-radius:50%;pointer-events:none;opacity:0;
-  background:radial-gradient(ellipse at center,rgba(255,246,230,.95) 0,rgba(235,70,45,.55) 38%,rgba(235,60,40,0) 72%)}
+#introCase .gleam{mix-blend-mode:screen}
+#introCase .spark{position:absolute;width:21%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,#fff 0,#fff8e8 7%,rgba(255,206,130,.55) 18%,rgba(255,190,100,0) 46%),
+    linear-gradient(90deg,rgba(255,214,150,0) 4%,#fffaf0 50%,rgba(255,214,150,0) 96%) center/100% 5% no-repeat,
+    linear-gradient(0deg,rgba(255,214,150,0) 14%,#fffaf0 50%,rgba(255,214,150,0) 86%) center/5% 100% no-repeat;
+  filter:drop-shadow(0 0 2px rgba(140,50,20,.7)) drop-shadow(0 0 8px rgba(200,110,40,.45))}
 #intro .irev{position:absolute;left:0;top:0;width:100px;height:100px;opacity:0;pointer-events:none;will-change:transform,opacity}
 #introRev{filter:drop-shadow(0 0 28px rgba(255,196,110,.45))}
 body.intro #menu .mside{opacity:0;transform:translateX(60px)}
@@ -1141,7 +1143,7 @@ function probeFps(){
 }
 // GAME_VERSION — для людей, меняется при крупных обновлениях; APP_VERSION — номер сборки для кэша, растёт при каждой выкладке
 const GAME_VERSION='1.0';
-const APP_VERSION='165';   // совпадает с V в sw.js: номер сборки (имя кэша)
+const APP_VERSION='166';   // совпадает с V в sw.js: номер сборки (имя кэша)
 // AV — короткие хеши содержимого картинок (их пишет tools/stamp.py): адрес меняется, только когда меняется сам файл,
 // поэтому после обновления заново качается лишь то, что изменилось
 /*AV*/const AV={"boards/ararat-thumb.webp":"72ff05c2","boards/ararat.webp":"7c44b1ce","boards/ck-beech.png":"ef00f4f8","boards/ck-bronze.png":"db6b57b9","boards/ck-copper.png":"761c282a","boards/ck-gold.png":"87fddeef","boards/ck-ivory.png":"372b72ce","boards/ck-khatam.png":"8a67a596","boards/ck-khatamd.png":"fc76598b","boards/ck-onyx.png":"bfb41b3a","boards/ck-pearl.png":"83aaf841","boards/ck-pomegranate.png":"73a5236d","boards/ck-silver.png":"18222740","boards/ck-walnut.png":"1857427e","boards/ckside-beech.png":"2e4a01b1","boards/ckside-bronze.png":"700fbb0d","boards/ckside-copper.png":"54a53742","boards/ckside-gold.png":"f3c3b036","boards/ckside-ivory.png":"cce1b2d9","boards/ckside-khatam.png":"ba9fea77","boards/ckside-khatamd.png":"bb2cd930","boards/ckside-onyx.png":"3695f6bf","boards/ckside-pearl.png":"d9c5e6f3","boards/ckside-pomegranate.png":"79fe0975","boards/ckside-silver.png":"6d16c666","boards/ckside-walnut.png":"bc0fa647","boards/die-1.png":"2d6046dd","boards/die-2.png":"dba1ef51","boards/die-3.png":"c4754c62","boards/die-4.png":"c26495e1","boards/die-5.png":"49661381","boards/die-6.png":"3d46b683","boards/die-amber-1.png":"105d06f3","boards/die-amber-2.png":"f7695264","boards/die-amber-3.png":"518fcc5b","boards/die-amber-4.png":"82e42d65","boards/die-amber-5.png":"a53a1fed","boards/die-amber-6.png":"6114a46b","boards/die-gold-1.png":"606f1c7a","boards/die-gold-2.png":"68eb7219","boards/die-gold-3.png":"4abf64c2","boards/die-gold-4.png":"7ff8a963","boards/die-gold-5.png":"9f589a63","boards/die-gold-6.png":"f67c180d","boards/die-wood-1.png":"f9fecd23","boards/die-wood-2.png":"dad9e71b","boards/die-wood-3.png":"ebe40557","boards/die-wood-4.png":"f8c4f6d2","boards/die-wood-5.png":"239c202c","boards/die-wood-6.png":"ea05a4a3","boards/glass-thumb.webp":"5db12bdb","boards/glass.webp":"3fe1cddb","boards/goldrev-med-l.webp":"875c719a","boards/goldrev-med-r.webp":"beae367a","boards/goldrev-thumb.webp":"1b2ad914","boards/goldrev.webp":"898ad659","boards/gravura-lid-order.png":"b12e4361","boards/gravura-lid-plain.webp":"e9366ab5","boards/gravura-lid.webp":"500e3194","boards/gravura-thumb.webp":"8ccf7340","boards/gravura.webp":"8d2f6ae3","boards/intro-rev-w.webp":"c1e7a4bf","boards/intro-rev.webp":"9627dbfd","boards/leafshade.webp":"8666bd89","boards/lid-plain.webp":"32dbab24","boards/lid.webp":"47f4a845","boards/maple.webp":"c7e0d43c","boards/night-thumb.webp":"61a42599","boards/night.webp":"96cd9880","boards/plaque.webp":"6c60c0b6","boards/pomegranate-thumb.webp":"d5574e56","boards/pomegranate.webp":"a89189f5","boards/prop-beads.webp":"01fd0477","boards/prop-cup.webp":"67e8e539","boards/prop-pack.webp":"a1f55e5d","boards/pt-ararat-long.png":"b706af0c","boards/pt-ararat-short.png":"0d9bdbb6","boards/pt-glass-long.png":"2474d3b3","boards/pt-glass-short.png":"2474d3b3","boards/pt-goldrev-long.png":"b706af0c","boards/pt-goldrev-short.png":"0d9bdbb6","boards/pt-gravura-long.png":"e2440a04","boards/pt-gravura-short.png":"e2440a04","boards/pt-night-long.png":"c9576df0","boards/pt-night-short.png":"c9576df0","boards/pt-pomegranate-long.png":"b706af0c","boards/pt-pomegranate-short.png":"0d9bdbb6","boards/pt-sevan-long.png":"b706af0c","boards/pt-sevan-short.png":"0d9bdbb6","boards/pt-winter-long.png":"b706af0c","boards/pt-winter-short.png":"0d9bdbb6","boards/pt-yerevan-long.png":"f28ec383","boards/pt-yerevan-short.png":"78fa0ed8","boards/sevan-thumb.webp":"35db3522","boards/sevan.webp":"56ec51be","boards/table.webp":"d353fc6c","boards/walnut-plank.webp":"3f05219c","boards/winter-thumb.webp":"2abf62d7","boards/winter.webp":"dca71660","boards/yerevan-thumb.webp":"4817779b","boards/yerevan.webp":"64e36c39"};/*/AV*/
@@ -4174,47 +4176,88 @@ function runIntro(){
     T(()=>{ cs.style.visibility='';                                       // под копией уже настоящие нарды (с тенью листвы) — копия плавно растворяется
       gc.animate([{opacity:1},{opacity:0}],{duration:450,easing:'ease-in-out',fill:'forwards'}).onfinish=finish; },hold+900);
   };
-  if(!lidRev()){ engraveIntro(); return; }
-  // «Гравюра»: из темноты проступает чистая белая крышка, по ней бежит резец — гравировка проявляется в порядке
-  // boards/gravura-lid-order.png (tools/gravura_intro_order.py): уголки, затем конь и всадник вдоль линий, последним — меч, он вспыхивает
-  function engraveIntro(){
+  if(!lidRev()){ developIntro(); return; }
+  // «Гравюра»: из темноты выходит чистая белая крышка, по акрилу по диагонали проходит блик света,
+  // за ним рисунок проступает, как фотография в проявителе (мягкий фронт, а не по точкам); в конце по клинку
+  // от рукояти к острию пробегает отблеск и на острие вспыхивает звёздочка. Где лежит гравировка — boards/gravura-lid-order.png
+  function developIntro(){
+    const LW=825, LH=1050;
+    // клинок на крышке (доли крышки, от рукояти к острию) — средняя линия красных штрихов boards/gravura-lid.webp
+    const BLADE=[[.382,.271],[.371,.283],[.354,.294],[.340,.306],[.323,.319],[.308,.334],[.293,.349],[.279,.365],[.267,.380],[.252,.392],[.236,.398]];
     gc.style.backgroundImage=`url(${av('boards/gravura-lid-plain.webp')})`;
-    const LW=825, LH=1050, cv=document.createElement('canvas'); cv.width=LW; cv.height=LH; cv.className='engr';
-    const tip=document.createElement('i'); tip.className='burin'; const fl=document.createElement('i'); fl.className='swordFlash';
-    gc.append(cv,tip,fl);
+    const mk=c=>{ const v=document.createElement('canvas'); v.width=LW; v.height=LH; v.className=c; return v; };
+    const cv=mk('engr'), gl=mk('engr gleam'), sp=document.createElement('i'); sp.className='spark';
+    gc.append(cv,gl,sp);
     const ld=u=>new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=u; setTimeout(()=>res(null),3000); });
-    bg.animate([{opacity:1},{opacity:0}],{duration:1100,easing:'ease-in',fill:'forwards'});
-    Promise.all([ld(lidUrl()),ld(av('boards/gravura-lid-order.png')),ld(av('boards/gravura-lid-plain.webp'))]).then(([full,ord])=>{
+    bg.animate([{opacity:1},{opacity:0}],{duration:1200,easing:'ease-in',fill:'forwards'});
+    gc.animate([{scale:'1.045'},{scale:'1'}],{duration:1600,easing:'cubic-bezier(.2,.7,.25,1)'});   // крышка мягко «садится» из темноты
+    Promise.all([ld(lidUrl()),ld(av('boards/gravura-lid-order.png')),ld(av('boards/gravura-lid-plain.webp'))]).then(([full,ord,plain])=>{
       if(done) return;
-      if(!full||!ord){ cv.remove(); gc.style.backgroundImage=`url(${lidUrl()})`; slideOut(600); return; }
-      const x=cv.getContext('2d'), oc=document.createElement('canvas'); oc.width=LW; oc.height=LH;
+      if(!full||!ord){ cv.remove(); gl.remove(); gc.style.backgroundImage=`url(${lidUrl()})`; slideOut(600); return; }
+      const x=cv.getContext('2d'), g=gl.getContext('2d'), oc=document.createElement('canvas'); oc.width=LW; oc.height=LH;
       const ox=oc.getContext('2d',{willReadFrequently:true}); ox.drawImage(ord,0,0,LW,LH);
       const od=ox.getImageData(0,0,LW,LH).data;
-      // пиксели гравировки, отсортированные по моменту появления (сортировка подсчётом: 255 уровней)
-      const cnt=new Uint32Array(257); for(let i=0;i<od.length;i+=4) if(od[i]) cnt[od[i]]++;
-      const pos=new Uint32Array(257); for(let v=1;v<257;v++) pos[v]=pos[v-1]+cnt[v-1];
-      const n=pos[256], seq=new Uint32Array(n);
-      for(let i=0,q=0;i<od.length;i+=4,q++){ const v=od[i]; if(v) seq[pos[v]++]=q; }
-      const md=x.createImageData(LW,LH), a=md.data, D=2800;
-      let k=0, tx=null, ty=null, t0=0;
-      setTimeout(()=>{ t0=performance.now(); requestAnimationFrame(step); },500);     // сначала полсекунды — чистая крышка
+      // момент проявления каждого пикселя гравировки: диагональ от левого верхнего угла (откуда идёт свет)
+      // и чуть-чуть порядок штрихов — фронт выходит живым, а не линейкой. Сортировка подсчётом по 1024 уровням
+      const Q=1024, cnt=new Uint32Array(Q+1);
+      const tq=new Uint16Array(LW*LH);
+      for(let q=0,i=0;q<LW*LH;q++,i+=4){ const v=od[i]; if(!v) continue;
+        const px=q%LW, py=(q/LW)|0, t=.9*(px/LW*.58+py/LH*.42)+.1*v/255;
+        const z=1+Math.min(Q-1,(t*Q)|0); tq[q]=z; cnt[z]++; }
+      const pos=new Uint32Array(Q+2); for(let v=1;v<=Q+1;v++) pos[v]=pos[v-1]+cnt[v-1];
+      const n=pos[Q+1], seq=new Uint32Array(n), st=pos.slice();
+      for(let q=0;q<LW*LH;q++){ const z=tq[q]; if(z) seq[st[z]++]=q; }
+      const md=x.createImageData(LW,LH), a=md.data, D=2600, WF=.14;  // WF — ширина мягкого фронта (доля пути)
+      // направление блика — то же, что у фронта: перпендикуляр к линиям px/LW*.58+py/LH*.42 = const
+      const nx=.58/LW, ny=.42/LH, nn=Math.hypot(nx,ny), ux=nx/nn, uy=ny/nn, span=(.58+.42)/nn;
+      let k=0, t0=0;
+      setTimeout(()=>{ if(done) return; t0=performance.now(); requestAnimationFrame(step); },650);
       function step(now){
         if(done) return;
-        const p=Math.min(1,(now-t0)/D), e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2, to=Math.floor(n*e);
-        let sx=0, sy=0, c=0;
-        for(;k<to;k++){ const q=seq[k], j=q*4; a[j]=a[j+1]=a[j+2]=a[j+3]=255;
-          if(od[j]>=77){ sx+=q%LW; sy+=(q/LW)|0; c++; } }               // резец ведём по новым пикселям всадника (уголки рисуются разом)
-        x.globalCompositeOperation='source-over'; x.putImageData(md,0,0);
+        const p=Math.min(1,(now-t0)/D), e=.45*p+.55*p*p*(3-2*p);        // почти равномерно, мягко в начале и в конце
+        const f=-WF*.2+e*(.9+WF*1.4);                                   // фронт (в единицах t), к концу уходит за 1 — всё проявлено
+        const lo=Math.max(0,Math.floor((f-WF)*Q)), hi=Math.min(Q,Math.ceil(f*Q));
+        for(;k<n&&tq[seq[k]]<=lo;k++) a[seq[k]*4+3]=255;                 // за фронтом — уже полностью
+        for(let j=k;j<n;j++){ const q=seq[j], z=tq[q]; if(z>hi+1) break;
+          const al=Math.max(0,Math.min(1,(f-z/Q)/WF)); a[q*4+3]=255*al*al*(3-2*al)|0; }
+        x.globalCompositeOperation='copy'; x.putImageData(md,0,0);
         x.globalCompositeOperation='source-in'; x.drawImage(full,0,0,LW,LH);
-        if(c){ const px=sx/c, py=sy/c; tx=tx==null?px:tx+(px-tx)*.3; ty=ty==null?py:ty+(py-ty)*.3;
-          tip.style.left=tx/LW*100+'%'; tip.style.top=ty/LH*100+'%'; tip.style.opacity='1'; }
+        // блик: светлая полоса по диагонали чуть впереди фронта, только по акрилу (обрезка по силуэту крышки)
+        const c=(f+.05)/.9*span, bx=ux*c, by=uy*c, w=span*.34, gp=g.createLinearGradient(bx-ux*w,by-uy*w,bx+ux*w,by+uy*w);
+        const s=Math.sin(Math.PI*Math.min(1,p*1.1));
+        gp.addColorStop(0,'rgba(255,255,255,0)'); gp.addColorStop(.3,`rgba(255,244,222,${.16*s})`); gp.addColorStop(.46,`rgba(255,250,238,${.6*s})`);
+        gp.addColorStop(.5,`rgba(255,253,247,${.8*s})`); gp.addColorStop(.54,`rgba(255,250,238,${.6*s})`); gp.addColorStop(.7,`rgba(255,244,222,${.16*s})`); gp.addColorStop(1,'rgba(255,255,255,0)');
+        g.globalCompositeOperation='copy'; g.fillStyle=gp; g.fillRect(0,0,LW,LH);
+        if(plain){ g.globalCompositeOperation='destination-in'; g.drawImage(plain,0,0,LW,LH); }
         if(p<1) return requestAnimationFrame(step);
-        tip.style.opacity='0';
-        // меч вспыхивает, тихий звон
-        fl.animate([{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'scale(1.06)',offset:.3},{opacity:0,transform:'scale(1.25)'}],{duration:700,easing:'ease-out'});
-        clink(1); buzz(12);
-        gc.style.backgroundImage=`url(${lidUrl()})`;
-        slideOut(1100);
+        gc.style.backgroundImage=`url(${lidUrl()})`; cv.remove(); g.clearRect(0,0,LW,LH);
+        glint();
+      }
+      // отблеск по клинку: светлое пятно бежит по красным штрихам меча (обрезано по ним), на острие — звёздочка и тихий звон
+      function glint(){
+        const R=[180,260,350,430], sw=document.createElement('canvas'); sw.width=LW; sw.height=LH;
+        const sx=sw.getContext('2d',{willReadFrequently:true}); sx.drawImage(full,0,0,LW,LH);
+        const im=sx.getImageData(R[0],R[1],R[2]-R[0],R[3]-R[1]), d=im.data;
+        for(let i=0;i<d.length;i+=4){ const r=d[i]-d[i+1]; d[i]=255; d[i+1]=236; d[i+2]=214; d[i+3]=r>14?Math.min(255,(r-14)*16):0; }
+        sx.clearRect(0,0,LW,LH); sx.putImageData(im,R[0],R[1]);
+        const L=[0]; for(let i=1;i<BLADE.length;i++) L.push(L[i-1]+Math.hypot((BLADE[i][0]-BLADE[i-1][0])*LW,(BLADE[i][1]-BLADE[i-1][1])*LH));
+        const at=u=>{ const s=u*L[L.length-1]; let i=1; while(i<L.length-1&&L[i]<s) i++;
+          const r=(s-L[i-1])/(L[i]-L[i-1]||1), A=BLADE[i-1], B=BLADE[i]; return [A[0]+(B[0]-A[0])*r, A[1]+(B[1]-A[1])*r]; };
+        const G=650, t1=performance.now();
+        (function run(now){ if(done) return;
+          const p=Math.min(1,(now-t1)/G), u=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2, [px,py]=at(u);
+          g.globalCompositeOperation='copy';
+          const rg=g.createRadialGradient(px*LW,py*LH,0,px*LW,py*LH,64);
+          rg.addColorStop(0,'rgba(255,255,255,1)'); rg.addColorStop(.5,'rgba(255,255,255,.7)'); rg.addColorStop(1,'rgba(255,255,255,0)');
+          g.fillStyle=rg; g.fillRect(0,0,LW,LH);
+          g.globalCompositeOperation='destination-in'; g.drawImage(sw,0,0);
+          if(p<1) return requestAnimationFrame(run);
+          g.clearRect(0,0,LW,LH); gl.remove();
+          sp.style.left=px*100+'%'; sp.style.top=py*100+'%';
+          sp.animate([{opacity:0,transform:'scale(.2) rotate(0deg)'},{opacity:1,transform:'scale(1) rotate(40deg)',offset:.35},{opacity:0,transform:'scale(.5) rotate(90deg)'}],{duration:850,easing:'ease-out',fill:'forwards'});
+          clink(1); buzz(12);
+          slideOut(950);
+        })(t1);
       }
     });
   }

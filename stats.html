@@ -101,7 +101,7 @@ try{
   $('opps').innerHTML=Object.entries(LV).map(([k,t])=>{ const w=n('w-'+k), l=n('l-'+k);
     return `<div class="row"><span>${t}</span><div class="bar" style="display:flex"><div style="width:${w/om*100}%;border-radius:5px 0 0 5px"></div><div style="width:${l/om*100}%;background:var(--b);border-radius:0 5px 5px 0"></div></div><em>${w} / ${l}</em></div>`; }).join('');
   rows('evs',[['Ушли посреди партии',n('left')],['Решили задачу дня',n('puz-ok')],['Выполнили задание дня',n('q-one')],['Все задания за день',n('q-all')],
-    ['Пришли по приглашению',n('inv-in')],['Первая партия по сети',n('net1')],
+    ['Пришли по приглашению',n('inv-in')],['Первая партия с другом (награда)',n('friend')],
     ['Ролик за подсказку',n('rw-hint')],['Ролик за замену задания',n('rw-swap')],['Ролик за примерку шашек',n('rw-try')],['Не досмотрели ролик',n('rw0-hint')+n('rw0-swap')+n('rw0-try')],
     ['Поделились победой',n('share')],['Открыли разбор партии',n('review')],['Бросили обучение',n('tut-quit')],['Пропустили обучение',n('tut-skip')]]);
   $('sub').textContent='Обновлено '+new Date().toLocaleString('ru-RU')+' · считаются устройства с версии игры от 5 ноября 2026';

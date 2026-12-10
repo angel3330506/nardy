@@ -2811,7 +2811,11 @@ function rateMaybe(){
       statEv('rate-ask'); return sdk.feedback.requestReview().then(x=>{ if(x&&x.feedbackSent){ const q=rateLoad(); q.done=true; rateSave(q); statEv('rate-ok'); } }); })).catch(()=>{}); return; }
   statEv('rate-ask'); $('rateSheet').hidden=false;
 }
-$('rateGo').addEventListener('click',()=>{ const r=rateLoad(); r.done=true; rateSave(r); statEv('rate-ok'); $('rateSheet').hidden=true; location.href=RS_URL; });
+// в новых APK — родное окно оценки RuStore (плагин NardyReview), в старых или при ошибке — страница игры в RuStore
+const NREV=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NardyReview;
+$('rateGo').addEventListener('click',()=>{ const r=rateLoad(); r.done=true; rateSave(r); statEv('rate-ok'); $('rateSheet').hidden=true;
+  const rv=NREV(); if(!rv||!rv.review){ location.href=RS_URL; return; }
+  rv.review().then(()=>statEv('rate-sdk')).catch(()=>{ location.href=RS_URL; }); });
 $('rateLater').addEventListener('click',()=>{ statEv('rate-no'); $('rateSheet').hidden=true; });
 /* ---------- быстрые реакции в партии по сети: готовые фразы, без чата ---------- */
 const EMO=['Ду-шеш!','Хороший ход','Ну ты даёшь!','Везёт же…','Ай, молодец!','Думаю…','Хорошая игра!','👏👏👏'];

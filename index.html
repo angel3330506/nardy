@@ -3378,7 +3378,8 @@ const ACC_KEY='nardy-acc';
 const accUser=()=>NETB.auth&&NETB.auth.currentUser;
 const accSigned=()=>{ const u=accUser(); return !!(u&&!u.isAnonymous); };
 const accNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
-const accGoogleOk=()=>!MOCK&&!YA&&(!accNative()||!!(window.Capacitor.Plugins&&window.Capacitor.Plugins.FirebaseAuthentication));
+const accGPlug=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NardyGoogle;   // нативный вход через Google (Android, iOS)
+const accGoogleOk=()=>!MOCK&&!YA&&(!accNative()||!!accGPlug());
 // слияние: числа — большее (кроме «быстрейшей победы» — меньшее), объекты — объединение, да/нет — «да», строки — свои
 function accMerge(a,b,k){
   if(a==null) return b; if(b==null) return a;
@@ -3453,8 +3454,7 @@ async function accGoogle(){
     await NETB.init(); const Au=NETB.Au, auth=NETB.auth;
     let sw;
     if(accNative()){
-      const r=await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle({skipNativeAuth:true});
-      const c=r&&r.credential; if(!c||!c.idToken) throw {code:'no-token'};
+      const c=await accGPlug().signIn(); if(!c||!c.idToken) throw {code:'no-token'};
       const cred=Au.GoogleAuthProvider.credential(c.idToken,c.accessToken);
       sw=await accLink(cred,()=>Au.signInWithCredential(auth,Au.GoogleAuthProvider.credential(c.idToken,c.accessToken)));
     }else{
@@ -3488,7 +3488,7 @@ async function accForgot(){
 }
 async function accLogout(){
   if(!await ask({title:'Выйти из аккаунта?',text:'Прогресс останется в аккаунте. На этом устройстве рейтинг начнётся заново, пока вы снова не войдёте.',ok:'Выйти',cancel:'Остаться'})) return;
-  try{ if(accNative()&&window.Capacitor.Plugins.FirebaseAuthentication) await window.Capacitor.Plugins.FirebaseAuthentication.signOut().catch(()=>{});
+  try{ if(accGPlug()) await accGPlug().signOut().catch(()=>{});
     clearTimeout(accT); await accPush().catch(()=>{});
     await NETB.Au.signOut(NETB.auth); await NETB.Au.signInAnonymously(NETB.auth); }catch(e){ console.warn(e); }
   try{ localStorage.removeItem(ACC_KEY); }catch(e){}

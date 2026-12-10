@@ -45,6 +45,12 @@ jobs:
             /usr/libexec/PlistBuddy -c "Add :$K:0 string UIInterfaceOrientationLandscapeRight" $P
             /usr/libexec/PlistBuddy -c "Add :$K:1 string UIInterfaceOrientationLandscapeLeft" $P
           done
+          # вход через Google: клиент iOS проекта Firebase nardy-c0996 и URL-схема для возврата из окна входа
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string 35601586775-h5vlihs0kusjhvvgdupuh8jd305fpsdk.apps.googleusercontent.com" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" $P || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.35601586775-h5vlihs0kusjhvvgdupuh8jd305fpsdk" $P
           # WKAppBoundDomains (офлайн-кэш через service worker) убран: на iOS 27 beta страница с ним падала и перезагружалась по кругу
           npx cap sync ios
       - name: Сборка без подписи

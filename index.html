@@ -9,9 +9,17 @@ var LANG=(function(){ try{ var s=JSON.parse(localStorage.getItem('nardy-settings
   if(window.YA_BUILD){ try{ var q=new URLSearchParams(location.search).get('lang')||localStorage.getItem('nardy-ya-lang'); if(q) return yaLang(q); }catch(e){} }
   var l=(navigator.language||'ru').toLowerCase(); return /^(ru|uk|be|kk|hy|ky|uz|az|tg|tk|ka|mo|ro-md)/.test(l)?'ru':'en'; })();
 if(LANG==='en'){ document.documentElement.lang='en'; document.title='Backgammon — Nardy'; }</script>
-<script>/* заставка: чёрный экран с самого первого кадра, чтобы меню не мелькало до её запуска */
+<script>/* защита от круга перезапусков: если прошлый запуск оборвался в первые секунды (на айфоне так бывает, когда
+   движок страницы падает, а приложение само её перезагружает), заставку пропускаем — сразу меню */
+window.__bootRecover=false;
+try{ var pb=JSON.parse(localStorage.getItem('nardy-boot')||'null');
+  if(pb&&pb.s!=='ok'&&Date.now()-pb.t<180000) window.__bootRecover=true;
+  localStorage.setItem('nardy-boot',JSON.stringify({t:Date.now(),s:'start'}));
+  setTimeout(function(){ try{ localStorage.setItem('nardy-boot',JSON.stringify({t:Date.now(),s:'ok'})); }catch(e){} },15000);
+}catch(e){}
+/* заставка: чёрный экран с самого первого кадра, чтобы меню не мелькало до её запуска */
 try{ var q=new URLSearchParams(location.search);
-  if(!(q.has('mock')&&!q.has('intro'))&&!q.get('room')&&!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.className+=' introPending'; setTimeout(function(){ document.documentElement.classList.remove('introPending'); },5000); } }catch(e){}</script>
+  if(!window.__bootRecover&&!(q.has('mock')&&!q.has('intro'))&&!q.get('room')&&!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.className+=' introPending'; setTimeout(function(){ document.documentElement.classList.remove('introPending'); },5000); } }catch(e){}</script>
 <style>html.introPending,html.introPending body{background:#000}html.introPending #menu,html.introPending #app{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Нарды</title>
@@ -4132,7 +4140,7 @@ showMenu();
 function runIntro(){
   const sp=new URLSearchParams(location.search);
   const off=()=>document.documentElement.classList.remove('introPending');
-  if((MOCK&&!sp.has('intro'))||sp.get('room')||matchMedia('(prefers-reduced-motion: reduce)').matches){ off(); return requestAnimationFrame(yaReady); }
+  if(window.__bootRecover||(MOCK&&!sp.has('intro'))||sp.get('room')||matchMedia('(prefers-reduced-motion: reduce)').matches){ off(); return requestAnimationFrame(yaReady); }
   const I=$('intro'), gold=$('introRev'), white=$('introRevW'), cs=$('case'), gc=$('introCase'), bg=I.querySelector('.ibg');
   document.body.classList.add('intro'); I.hidden=false; off(); fitMenu();
   gc.style.backgroundImage=`url(${lidRev()?av('boards/lid-plain.webp'):lidUrl()})`;      // крышка без Аревахача — он ещё в воздухе

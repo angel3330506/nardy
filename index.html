@@ -246,11 +246,7 @@ html.lite .d3.tap .contact,html.lite .d3.tap .mover,html.lite .d3.tap::before{an
 .d3 .core{position:absolute;inset:3%;border-radius:16%;background:var(--core,#d8cdb0)}
 .d3 .face i{visibility:hidden}
 /* лежащий кубик: боковые грани и сердечник скрыты, иначе при повороте на 90° их рёбра просвечивают тонкими линиями */
-.d3.still .face:not(.top),.d3.still .core,.d3.flat .face:not(.top),.d3.flat .core{visibility:hidden}
-/* лежащий кубик рисуется плоско: одна верхняя грань, повёрнутая только по Z. Выглядит так же, как 3D-кубик гранью вверх,
-   но не зависит от preserve-3d — в Safari/iOS (WebKit) грани 2–5 повёрнутого 3D-кубика не рисовались и кубик «пропадал» */
-.d3.still .cube{transform:rotateZ(var(--z,0deg))!important}
-.d3.still .face.top,.d3.flat .face.top{transform:translateZ(calc(var(--ds,50px) / 2))!important}
+.d3.still .face:not(.top),.d3.still .core{visibility:hidden}
 .d3 .pip{width:68%;height:68%;margin:auto;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a2a1a,#0f0904);box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
 .d3 .pip.red{background:radial-gradient(circle at 40% 35%,#c0484a,#6e1517)}
 
@@ -1757,9 +1753,6 @@ function dieEl(v){
   el.dataset.v=v;
   return el;
 }
-// Safari и все браузеры на iPhone/iPad (WebKit): вложенный 3D (preserve-3d) кубика рисуется с ошибками — грани пропадают.
-// Там бросок плоский (см. throwDice); в Chrome/Android/Firefox — прежний 3D-кубик
-const FLAT_DICE=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\/|Chromium|Android|Edg\//.test(navigator.userAgent)||/[?&]flatdice/.test(location.search);
 const finalRot=(v,z,spinX=0,spinY=0)=>{const [a,b]=FACE[v];return `rotateZ(${z}deg) rotateY(${-b+360*spinY}deg) rotateX(${-a+360*spinX}deg)`;};
 // направление тени кубика (в % его размера): днём солнце почти сверху, вечером низкое — тень длинная и косая,
 // ночью свет от лампы над серединой доски — тень уходит от центра, тем дальше, чем дальше кубик от лампы
@@ -1776,7 +1769,7 @@ function placeDice(vals,pos=G.diceAt||DIE_POS){
   vals.forEach((v,i)=>{
     if(!v) return;
     const el=dieEl(v); setPos(el,pos[i]);
-    el.style.setProperty('--z',(i?8:-7)+'deg'); el.classList.add('still');
+    el.querySelector('.cube').style.transform=finalRot(v,i?8:-7); el.classList.add('still');
     diceBox.appendChild(el);
   });
 }
@@ -1789,7 +1782,7 @@ function syncRest(){
     const vals=[G.dice[0]||6,G.dice[1]||5];
     vals.forEach((v,i)=>{
       const el=dieEl(v); setPos(el,REST[i]);
-      el.style.setProperty('--z',(i?96:84)+'deg'); el.classList.add('still');
+      el.querySelector('.cube').style.transform=finalRot(v,i?96:84); el.classList.add('still');
       diceBox.appendChild(el);
     });
     diceBox.dataset.state='rest';
@@ -1831,20 +1824,9 @@ function throwDice(vals,start,land,done,lift=1){
       return {offset:o,transform:`translate(${f*sx+shx*(1+h*1.6)+h*ds*.08}px,${f*sy+shy*(1+h*1.6)+h*ds*.18}px) scale(${1+h*.18})`,
         opacity:Math.max(.4,1/(1+h*.3)),filter:`blur(${ds*(.07+h*.035)}px)`}; }),{duration:D,fill:'forwards'});
     el.querySelector('.contact').animate(KF.map(([o,f,z])=>({offset:o,transform:`translate(${f*sx}px,${f*sy}px)`,opacity:z>0?0:1})),{duration:D,fill:'forwards'});
-    const z=rnd(-25,25); el.style.setProperty('--z',z+'deg');
-    if(FLAT_DICE){
-      // WebKit: кубик кувыркается плоско — крутится по Z, а сверху мелькают разные грани, пока не ляжет нужной
-      el.classList.add('flat');
-      const faces=el.querySelectorAll('.face'), show=f=>faces.forEach((e,j)=>e.classList.toggle('top',j+1===f));
-      let f=v; for(let t=0;t<D*.6;t+=90){ f=1+((f+rnd(0,4))|0)%6; const g=f; later(()=>show(g),t); }
-      later(()=>show(v),D*.6);
-      el.querySelector('.cube').animate([
-        {transform:`rotateZ(${z+(Math.random()<.5?-1:1)*rnd(540,900)}deg)`},
-        {transform:`rotateZ(${z}deg)`}
-      ],{duration:D*.9,easing:'cubic-bezier(.12,.55,.25,1)',fill:'forwards'});
-    } else el.querySelector('.cube').animate([
+    el.querySelector('.cube').animate([
       {transform:`rotateZ(${rnd(-180,180)}deg) rotateY(${rnd(-60,60)}deg) rotateX(${rnd(-60,60)}deg)`},
-      {transform:finalRot(v,z,Math.random()<.5?2:-2,Math.random()<.5?1:-1)}
+      {transform:finalRot(v,rnd(-25,25),Math.random()<.5?2:-2,Math.random()<.5?1:-1)}
     ],{duration:D*.9,easing:'cubic-bezier(.12,.55,.25,1)',fill:'forwards'});
   });
   sRoll();
@@ -1858,7 +1840,7 @@ function renderDiceState(){
   if(a===b){ua=G.rem.length<2;ub=G.rem.length<1;}
   else{ua=!G.rem.includes(a);ub=!G.rem.includes(b);}
   els[0].classList.toggle('used',ua); els[1].classList.toggle('used',ub);
-  const done=isHuman(G.turn)&&!G.steps.length&&!busy&&!G.auto&&!G.netPend&&!G.autoEnd;
+  const done=isHuman(G.turn)&&!G.steps.length&&!busy&&!G.auto&&!G.netPend&&!G.autoEnd&&!G.passing;
   els.forEach(e=>e.classList.toggle('tap',done));
   // подпись над кубиками: их надо нажать, чтобы передать ход
   let h=diceBox.querySelector('.dicehint');
@@ -1979,9 +1961,13 @@ function rolled(a,b,land,after,instant){
     if(!instant&&mode==='ai'&&G.turn===0) G.turnStart={ctx:curCtx(),pl:0,dice:[a,b],played:[]};
     if(!G.steps.length){
       setStatus(`${who(G.turn)}: ${a}–${b}. Ходов нет, ход переходит.`);
+      if(!instant) G.passing=true;
       render();
       if(instant) endTurn();
-      else { if(NET) NET.hold=true; later(()=>{ if(NET) NET.hold=false; endTurn(); },1600); }
+      // ход перейдёт сам через 1,6 с; пока ждём, касание кубиков ничего не делает — иначе ход переходил дважды
+      // (сначала по касанию, потом по таймеру): соперник «бросал» за игрока, а кубики пропадали
+      else { if(NET) NET.hold=true; const g=G, t=G.turn;
+        later(()=>{ if(NET) NET.hold=false; if(G===g&&G.turn===t&&G.phase==='move'&&G.passing) endTurn(); },1600); }
       return;
     }
     if(isHuman(G.turn)){ setStatus(`Выпало <b>${a}–${b}</b>${a===b?' — дубль, четыре хода':''}. Выберите шашку.`); if(a===b&&!instant) say('yourDouble',.5); if(!instant){ tutorHook('rolled'); G.noAuto=false; autoMove(); } }
@@ -2136,13 +2122,14 @@ function recTurn(){ const r=G.rec&&G.rec[G.rec.length-1]; if(r&&r.p===G.turn) r.
 function endTurn(){
   recTurn();
   if(G.turnStart){ G.turnStart.played=G.hist.map(h=>h.st); analyzeTurn(); }
-  G.turn=1-G.turn; G.phase='roll'; G.rem=[]; G.hist=[]; G.sel=null; G.steps=[]; G.targets=null; G.autoEnd=false;
+  G.turn=1-G.turn; G.phase='roll'; G.rem=[]; G.hist=[]; G.sel=null; G.steps=[]; G.targets=null; G.autoEnd=false; G.passing=false;
   clearDice(); render();
   if(isAI(G.turn)){ later(aiTurn,450); tutorHook('ai'); } else promptRoll();
   netKick();
 }
-function humanEnd(){ if(mode==='puzzle') return puzCheck(); if(mode==='net'){ if(G.netPend) return; netLocal({t:'end'}); } endTurn(); }
+function humanEnd(){ if(G.passing||G.phase!=='move') return; if(mode==='puzzle') return puzCheck(); if(mode==='net'){ if(G.netPend) return; netLocal({t:'end'}); } endTurn(); }
 function aiTurn(){
+  if(!G||!isAI(G.turn)||G.phase!=='roll'||busy) return;   // ход уже не компьютера — не бросать за игрока
   setStatus(`${opp()[0]} бросает…`);
   doRoll(()=>{
     const [a,b]=G.dice;

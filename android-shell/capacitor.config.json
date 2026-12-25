@@ -1,6 +1,6 @@
 {
   "appId": "am.nardy.game",
-  "appName": "Нарды",
+  "appName": "Нарды: длинные и короткие",
   "webDir": "www",
   "server": {
     "url": "https://angel3330506.github.io/nardy/",

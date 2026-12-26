@@ -305,7 +305,7 @@ def dump_layers(name):
     print('saved layers', name)
 
 
-def board_lid_layers():
+def board_lid_layers(medal=True):
     """Крышка закрытых нард (левая половина холста, 550×700): тот же морёный бук, что у «Аревахача»,
     резной бордюр-жгут по краю, крупный аревахач в центре, светлые лилии по углам, бронзовые петли на корешке справа
     и застёжка слева. Слои — как у board_arevakhach(layers=True)."""
@@ -331,8 +331,9 @@ def board_lid_layers():
     for r0, r1 in ((58, 59.6),):
         ring = np.clip(rrect(r0, r0, 550 - r0, 700 - r0, 8) - rrect(r1, r1, 550 - r1, 700 - r1, 7), 0, 1)
         alb = put(alb, ring, light)
-    # аревахач с жгутом
+    # аревахач с жгутом (medal=False — крышка без него: на неё он падает в заставке)
     cx, cy = 275, 350                                         # аревахач по центру крышки; название — в меню рядом
+    alb0, h0 = alb.copy(), h.copy()
     sl, union, petals, angles = arevakhach_masks(cx, cy, 128, n=12, band=.02)
     a_ = alb[sl]
     for k, pm in enumerate(petals): a_ = a_ * (1 - pm[..., None]) + light[sl] * pm[..., None]
@@ -344,6 +345,7 @@ def board_lid_layers():
     h += rope * 1.4
     for r0, r1 in ((137, 139.5), (173, 175.5)):
         ring = np.clip(circle(cx, cy, r1) - circle(cx, cy, r0), 0, 1); alb = put(alb, ring, light)
+    if not medal: alb, h = alb0, h0
     # лилии по углам поля и над аревахачем
     from render_boards import fleur
     fl = polys(sum([fleur(x, y, d_) for (x, y, d_) in ((95, 90, 1), (455, 90, 1), (95, 610, -1), (455, 610, -1))], []))

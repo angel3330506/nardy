@@ -71,6 +71,10 @@ bg = world.node_tree.nodes['Background']; world.node_tree.links.new(env.outputs[
 key = bpy.data.lights.new('key', 'AREA'); key.shape = 'RECTANGLE'; key.size = 9; key.size_y = 5; key.energy = 5000
 ko = bpy.data.objects.new('key', key); sc.collection.objects.link(ko)
 ko.location = (-4.5, 5.0, 8); ko.rotation_euler = (math.radians(-40), math.radians(-35), 0)
+if os.environ.get('LID'):                                   # резные крышки: свет ниже и жёстче, чтобы рельеф отбрасывал тени
+    from mathutils import Vector
+    c = Vector((WW / 4 / U, -HH / 4 / U, 0)); ko.location = c + Vector((-6.2, 7.0, 6.4)); ko.rotation_euler = (c - ko.location).to_track_quat('-Z', 'Y').to_euler()
+    key.size, key.size_y, key.energy = 2.2, 2.2, float(os.environ.get('KEY', 2900)); bg.inputs['Strength'].default_value = float(os.environ.get('FILL', .2))
 cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; cam.ortho_scale = max(WW, HH) / 2 / U   # по большей стороне: у крышки она — высота
 co_ = bpy.data.objects.new('cam', cam); sc.collection.objects.link(co_); sc.camera = co_
 co_.location = (WW / 4 / U, -HH / 4 / U, 20)
@@ -78,6 +82,7 @@ co_.location = (WW / 4 / U, -HH / 4 / U, 20)
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
 sc.cycles.samples = int(os.environ.get('SAMPLES', 128)); sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = WW, HH
+sc.render.resolution_percentage = int(os.environ.get('SCALE', 100))    # черновик: SCALE=50
 sc.render.film_transparent = True
 sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'Medium High Contrast'
 sc.view_settings.exposure = float(os.environ.get('EXPOSURE', 0))   # белой доске (gravura) нужна поправка, иначе свет выбивает её в чистый белый

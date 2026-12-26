@@ -539,6 +539,7 @@
 "Белые выбросили все шашки": "White bore off all checkers",
 "Чёрные выбросили все шашки": "Black bore off all checkers",
 "Версия #.#": "Version #.#",
+"Версия #.# (#)": "Version #.# (#)",
 "Выбрасывать можно, когда все # шашек в доме. Кто выбросил все первым — победил; если у соперника не вышло ни одной —": "You can bear off when all # checkers are home. Whoever bears off all first wins; if the opponent has borne off none —",
 "Достижение": "Achievement",
 "Ждём друга…": "Waiting for your friend…",
@@ -922,5 +923,7 @@
 "Вы прошли весь двор": "You've beaten the whole yard",
 "Вы прошли весь двор в короткие": "You've beaten the whole yard in short backgammon",
 "Открыты золотые шашки": "Gold checkers unlocked",
-"Открыты серебряные шашки": "Silver checkers unlocked"
+"Открыты серебряные шашки": "Silver checkers unlocked",
+"Праздники закончились": "The holidays are over",
+"Новогодняя доска вернётся в декабре, а пока на столе «Ночь»": "The New Year board will be back in December; “Night” is on the table for now"
 }

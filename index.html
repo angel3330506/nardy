@@ -432,6 +432,7 @@ html.land .menu-in{padding-right:calc(clamp(34px,calc(10 * var(--vh)),44px) + 16
 .install{font-size:13.5px;color:#e6d7bd;border:1px dashed rgba(217,181,106,.4);border-radius:10px;padding:10px 12px;background:rgba(20,12,6,.5)}
 .install b{color:var(--fg);font-weight:500}
 #rsLink:not([hidden]){display:block;text-decoration:none;text-align:center}#rsLink b{color:var(--gold-hi)}
+.mfoot{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 16px}
 #vkLink{display:block;text-decoration:none;padding:6px 0}#vkLink b{color:var(--gold-hi);font-weight:500}
 .scoreline{font-size:13px;color:#e6d7bd;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
 @media (prefers-reduced-motion:reduce){.case .lid{transition:none}}
@@ -824,8 +825,8 @@ html.lite .d3.grab .cube,html.lite .d3.grab .shadow{animation:none}
       <a class="install nonya" id="rsLink" href="https://www.rustore.ru/catalog/app/am.nardy.game" target="_blank" rel="noopener" hidden>Приложение для Android — <b>в RuStore</b></a>
       <a class="scoreline nonya" id="vkLink" href="https://vk.ru/nardy_dvor" target="_blank" rel="noopener">Мы ВКонтакте — <b>задачи, новости и турниры</b></a>
       <div class="scoreline" id="scoreline"></div>
-      <div class="scoreline" id="appVer" style="opacity:.6"></div>
-      <a class="scoreline" href="privacy.html" target="_blank" style="opacity:.6;color:inherit">Конфиденциальность</a>
+      <div class="mfoot"><div class="scoreline" id="appVer" style="opacity:.6"></div>
+      <a class="scoreline" href="privacy.html" target="_blank" style="opacity:.6;color:inherit">Конфиденциальность</a></div>
     </div>
   </div>
 </div>

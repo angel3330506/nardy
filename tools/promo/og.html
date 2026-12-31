@@ -17,5 +17,5 @@ html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#1c120a 
 <script>
 // шашки в начальной позиции: голова белых справа вверху, чёрных слева внизу
 const b=document.getElementById('b'), k=796/1100;
-for(let n=0;n<6;n++){ for(const [x,y,c] of [[925,70+n*24,'beech'],[75,630-n*24,'walnut']]){ const i=document.createElement('img'); i.className='ck'; i.src='../../boards/ck-'+c+'.png'; i.style.left=(x-30)*k+'px'; i.style.top=(y-30)*k+'px'; i.style.width=60*k+'px'; b.appendChild(i);} }
+for(let n=0;n<6;n++){ for(const [x,y,c] of [[965,70+n*24,'beech'],[135,630-n*24,'walnut']]){ const i=document.createElement('img'); i.className='ck'; i.src='../../boards/ck-'+c+'.png'; i.style.left=(x-30)*k+'px'; i.style.top=(y-30)*k+'px'; i.style.width=60*k+'px'; b.appendChild(i);} }
 </script></body></html>

@@ -1,5 +1,5 @@
 # Крышки закрытых нард (главное меню, заставка, победа, «Поделиться») — резные, у каждой доски своя, в её материалах:
-#   ararat (lid.webp) — резной аревахач на орехе; night — зелёное поле, солнце из пунктов вокруг золочёной звезды;
+#   ararat (lid.webp) — резной аревахач на орехе; night — ночной Ереван: Арарат, луна и окна города в латунном кольце;
 #   glass — чёрная кожа и кованая роза ветров; yerevan — хачкар в плетёной раме; pomegranate — гранат с ветками;
 #   sevan — Севанаванк над волнами; winter — снежинка в кольце гранатовых зёрен; goldrev — золочёный аревахач на тёмном орехе.
 #   ararat-plain, goldrev-plain — те же крышки без аревахача: на них он падает в заставке.
@@ -194,24 +194,62 @@ goldrev = lambda medal=True: arev(((.24, .14, .075), (.10, .055, .03)), GOLD, Tr
 
 
 def night():
-    l = Lid(wood(((.40, .24, .12), (.20, .11, .05)), 21))
-    l.beads(33, 4.4, 10, GOLD, True)
-    green = wood(((.09, .30, .19), (.045, .19, .115)), 22, .5)
-    l.up(l.frame(46, 6, 8), 7, 3); l.sink(rrect(54, 54, LW - 54, LH - 54, 6), 16, green, 4.2, .3)
-    l.sink(circle(CX, CY, 206), 16, green, 0, .3)
-    # солнце из 24 пунктов доски: гранёные клинья остриями к звезде
-    red, ivory = wood(((.66, .13, .09), (.44, .07, .05)), 14, .5), maple()
-    for q, tex in ((0, ivory), (1, red)):
-        w = []
-        for k in range(q, 24, 2):
-            a = 2 * math.pi * (k + .5) / 24; hw = math.pi / 24 * .92
-            w.append([(CX + 188 * math.cos(a + t), CY + 188 * math.sin(a + t)) for t in np.linspace(-hw, hw, 8)] + [(CX + 96 * math.cos(a), CY + 96 * math.sin(a))])
-        l.up(polys(w), 19, 21, tex, ridge=True, lift=3)
-    l.up(l.ring(192, 202), 16, 5, GOLD, metal=True); l.up(l.ring(83, 90), 12, 3.5, GOLD, metal=True)
-    star8(l, CX, CY, 80, 27, height=30)
-    for x, y, *_ in corners(97, 99): star8(l, x, y, 27, 9, height=15)
-    for x, y in ((CX, 92), (CX, LH - 92)): star8(l, x, y, 17, 5.5, height=11)
-    return l.out()
+    """«Ночной Ереван»: в латунном кольце — луна над Масисом и Сисом, внизу крыши города с горящими окнами; звёзды по полю"""
+    from render_night import nacre
+    ebony = wood(((.20, .12, .075), (.085, .05, .028)), 11); blue = wood(((.10, .155, .28), (.035, .058, .12)), 13, .6)
+    l = Lid(ebony); rng = np.random.default_rng(6)
+    l.beads(32, 4.0, 9, GOLD, metal=True); l.up(l.frame(46, 6, 8), 7, 3)
+    l.sink(rrect(56, 56, LW - 56, LH - 56, 7), 17, blue, 4.0, .45)
+    R = 186; l.sink(circle(CX, CY, R + 24), 17, blue, 0, .45)
+    l.rope_ring(R + 2, R + 20, GOLD, 60, 13, metal=True); l.up(l.ring(R - 5, R - 1), 9, 2, GOLD, metal=True)
+    disc = circle(CX, CY, R - 5)
+    t = np.clip((yy - CY + R) / (2 * R), 0, 1)[..., None]
+    sky = photo_wood(H, W, (.17, .25, .43), (.06, .10, .22), seed=71, vertical=False, contrast=.4) * (.55 + .95 * t)
+    l.sink(disc, 19, sky, 0, .6)
+    mx, my = CX + 74, CY - 88                                  # луна и тонкое сияние вокруг
+    l.up(circle(mx, my, 31) * disc, 13, 24, nacre(44, (.80, .76, .66)), gloss=.9)
+    for r0, r1 in ((39, 40.6), (47, 48)): l.up(np.clip(circle(mx, my, r1) - circle(mx, my, r0), 0, 1) * disc, 4, 1, GOLD, metal=True)
+    st = np.zeros((H, W))
+    for _ in range(46):
+        x, y = rng.uniform(CX - R, CX + R), rng.uniform(CY - R, CY - 30)
+        if math.hypot(x - mx, y - my) > 58 and math.hypot(x - CX, y - CY) < R - 14: st = np.maximum(st, _disc(x, y, rng.choice((1.3, 1.8, 2.5))))
+    l.up(st, 5, 2, GOLD, metal=True)                          # звёзды — до гор: горы их закрывают
+    def mount(pts, hgt, tex, seed, snow, apex):
+        """гора с рёбрами: скаты расходятся от вершины, между рёбрами — ложбины"""
+        g = np.random.default_rng(seed); X = np.linspace(pts[0][0], pts[-1][0], 160); Y = np.interp(X, *zip(*pts)) + np.convolve(g.normal(0, 1, 180), np.ones(5) / 5, 'same')[:160] * 2.2
+        m = poly(list(zip(X, Y)) + [(pts[-1][0], CY + 200), (pts[0][0], CY + 200)]) * disc
+        a_ = np.arctan2(xx - apex[0], yy - apex[1] + 26); dist = np.hypot(xx - apex[0], yy - apex[1])
+        n = fbm(H, W, 9, 13, seed + 3, 3) - .5; rib_ = np.abs(((a_ * 5.2 + n * 1.6) % 1) - .5) * 2
+        l.up(m, hgt, 26, tex * (.72 + .45 * rib_[..., None])); l.h += m * rib_ * np.clip(dist / 40, 0, 1) * 6
+        cap = m * np.clip((snow - 20 * rib_ - n * 26 - (yy - apex[1])) * .8, 0, 1)
+        l.alb = put(l.alb, cap, nacre(31, (.82, .83, .85))); l.h += cap * 1.5; l.gloss = l.gloss * (1 - cap) + .85 * cap
+    rock = wood(((.31, .38, .52), (.16, .21, .32)), 73, .5)
+    mount([(CX + 20, CY + 60), (CX + 70, CY + 36), (CX + 106, CY + 2), (CX + 118, CY + 4), (CX + 150, CY + 42), (CX + 190, CY + 62)], 8, rock * .86, 5, 34, (CX + 112, CY + 2))
+    mount([(CX - 190, CY + 66), (CX - 140, CY + 34), (CX - 92, CY - 34), (CX - 62, CY - 72), (CX - 44, CY - 80), (CX - 26, CY - 70), (CX + 12, CY - 14), (CX + 60, CY + 44), (CX + 120, CY + 76)], 13, rock, 8, 72, (CX - 44, CY - 80))
+    # город: крыши, купол церкви, Опера; окна — латунь
+    blocks, wins, x = [[(CX - 200, CY + 200), (CX - 200, CY + 128), (CX + 200, CY + 128), (CX + 200, CY + 200)]], [], CX - 190
+    while x < CX + 190:
+        w = rng.uniform(22, 44); top = CY + rng.uniform(78, 116)
+        if not (CX - 92 < x + w / 2 < CX - 48 or CX - 12 < x + w / 2 < CX + 124):
+            blocks.append([(x, CY + 200), (x, top), (x + w - 2, top), (x + w - 2, CY + 200)])
+            for i in range(int((w - 8) // 10)):
+                for j in range(int((CY + 150 - top) // 13)):
+                    if rng.random() < .75: wx, wy = x + 5 + i * 10, top + 8 + j * 13; wins.append([(wx, wy), (wx + 5, wy), (wx + 5, wy + 7), (wx, wy + 7)])
+        x += w
+    cx = CX - 70; blocks += [[(cx - 25, CY + 200), (cx - 25, CY + 104), (cx, CY + 92), (cx + 25, CY + 104), (cx + 25, CY + 200)], [(cx - 12, CY + 100), (cx - 12, CY + 68), (cx + 12, CY + 68), (cx + 12, CY + 100)], [(cx - 15.5, CY + 70), (cx, CY + 30), (cx + 15.5, CY + 70)]]
+    for k in (-6, 0, 6): wins.append([(cx + k - 1.6, CY + 92), (cx + k - 1.6, CY + 76), (cx + k + 1.6, CY + 76), (cx + k + 1.6, CY + 92)])
+    wins.append([(cx - 5, CY + 140), (cx - 5, CY + 122)] + [(cx - 5 * math.cos(q), CY + 122 - 5 * math.sin(q)) for q in np.linspace(0, math.pi, 8)] + [(cx + 5, CY + 140)])
+    cx = CX + 56; blocks += [[(cx - 68, CY + 200), (cx - 68, CY + 100), (cx + 68, CY + 100), (cx + 68, CY + 200)], [(cx - 72, CY + 104), (cx - 69, CY + 96), (cx + 69, CY + 96), (cx + 72, CY + 104)], [(cx - 48, CY + 98), (cx - 48, CY + 76), (cx + 48, CY + 76), (cx + 48, CY + 98)],
+                             [(cx - 53, CY + 78), (cx - 50, CY + 73), (cx - 13, CY + 63), (cx - 6, CY + 57), (cx + 6, CY + 57), (cx + 13, CY + 63), (cx + 50, CY + 73), (cx + 53, CY + 78)]]
+    for k in range(8): ax = cx - 56 + k * 16; wins.append([(ax - 4.4, CY + 146), (ax - 4.4, CY + 118)] + [(ax - 4.4 * math.cos(q), CY + 116 - 4.4 * math.sin(q)) for q in np.linspace(0, math.pi, 8)] + [(ax + 4.4, CY + 146)])
+    for k in range(6): ax = cx - 37.5 + k * 15; wins.append([(ax - 2.6, CY + 94), (ax - 2.6, CY + 82), (ax + 2.6, CY + 82), (ax + 2.6, CY + 94)])
+    city = polys(blocks, .5) * disc; dark = wood(((.105, .08, .075), (.04, .032, .035)), 75, .5)
+    l.up(city, 20, 3, dark); l.up(polys(wins, .35) * city * circle(CX, CY, R - 14), 1.2, 1.5, GOLD, metal=True, keep=True)
+    c = CX - 70; l.up(lines([[(c, CY + 31), (c, CY + 16)], [(c - 5, CY + 22), (c + 5, CY + 22)]], 3.4, .4), 5, 1.7, GOLD, metal=True)
+    for x, y, *_ in corners(98, 100): star8(l, x, y, 25, 7.5)
+    for x, y in ((CX, 92), (CX, LH - 92)): star8(l, x, y, 16, 5)
+    for x, y in ((150, 86), (400, 86), (150, 614), (400, 614), (84, 172), (466, 172), (84, 528), (466, 528), (190, 110), (360, 110), (190, 590), (360, 590)): l.up(_disc(x, y, 2.6), 6, 2.6, GOLD, metal=True)
+    l.bronze(); return l.out()
 
 
 def glass():

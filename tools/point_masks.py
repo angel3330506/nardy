@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import render_boards as rb
 from render_boards import S, ptX, polys, lines, teardrop
 import render_real as rr
+from render_night import tri
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'boards')
 I_LONG, I_SHORT = 12, 13                                     # верхние пункты: длинный (край шестёрки) и средний
@@ -35,7 +36,7 @@ SHAPES = {
     'pomegranate': lambda i, long: with_bay(i, shape_inlay(i, 218 if long else 150), 28, 16, 62),
     'sevan': lambda i, long: with_bay(i, shape_inlay(i, 218 if long else 150), 28, 16, 62),
     'yerevan': lambda i, long: with_bay(i, polys([teardrop(ptX(i), True, 262 if long else 196, 42)]), 30, 14, 58),
-    'night': lambda i, long: polys([[(ptX(i) - 33, 40), (ptX(i) + 33, 40), (ptX(i), 296)]]),
+    'night': lambda i, long: polys([tri(ptX(i), True)]),
     'gravura': lambda i, long: np.maximum(bay(i, 34, 30), polys([[(ptX(i) - 34, 62), (ptX(i) + 34, 62), (ptX(i), 207)]])),
     'glass': lambda i, long: with_bay(i, polys([[(ptX(i) - 27, 58), (ptX(i) + 27, 58), (ptX(i), 290)]]), 27, 15, 58),
 }

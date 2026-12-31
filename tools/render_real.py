@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from render_boards import (S, W, H, OUT, canvas, to_arr, P, poly, polys, rrect, circle, lines, ptX, is_top, put, shade,
                            sheen, save, arevakhach_masks, arc_pts, spiral, fbm, vnoise)
 from PIL import ImageDraw
+import halves as hv
 
 TEX = os.path.join(os.path.dirname(__file__), 'tex')
 _cache = {}
@@ -76,11 +77,14 @@ def rope_ring(cx, cy, r0, r1, n=44):
     return band * roll, band
 
 
-def hinge(alb, h, metal, x, y):
+def hinge(alb, h, metal, x, y, sc=1.0, top=25, patina=(.30, .22, .11)):
     """Литая бронзовая петля как на настоящих нардах: ось вертикально вдоль стыка половин, по обе стороны —
     фигурные пластины с волнистым краем, литой рельеф (завитки, листья, розетка), винты со шлицем,
-    ось-трубка с колпачками. Выпуклое натёрто до блеска, в углублениях тёмная патина."""
+    ось-трубка с колпачками. Выпуклое натёрто до блеска, в углублениях тёмная патина.
+    sc — размер (у раскрытой доски петля помещается на бортах у щели), top — высота, на которой она лежит."""
     yy, xx = np.mgrid[0:H, 0:W] / S
+    xx = x + (xx - x) / sc; yy = y + (yy - y) / sc           # всё ниже — в единицах петли полного размера
+    B = lambda pts: [(x + (px - x) * sc, y + (py - y) * sc) for px, py in pts]
     plate = np.zeros((H, W)); rel = np.zeros((H, W))
     for s in (-1, 1):
         cx = x + s * 21
@@ -99,15 +103,15 @@ def hinge(alb, h, metal, x, y):
         scroll = np.zeros((H, W))
         for sy in (-1, 1):
             sp = spiral(cx + s * 2, y + sy * 14, 6.5, 1.5, (math.pi / 2 if sy > 0 else -math.pi / 2) + s * .6, sy * s)
-            scroll = np.maximum(scroll, lines([sp], 1.6, aa=.5))
+            scroll = np.maximum(scroll, lines([B(sp)], 1.6 * sc, aa=.5))
             leaf = [(cx - s * (6 + 3 * math.sin(math.pi * t)), y + sy * (5 + 7 * t)) for t in np.linspace(0, 1, 10)]
-            scroll = np.maximum(scroll, lines([leaf], 1.3, aa=.5))
+            scroll = np.maximum(scroll, lines([B(leaf)], 1.3 * sc, aa=.5))
         screws = np.zeros((H, W))
         for sy in (-9, 9):
             sx = cx + s * 11
-            sc = circle(sx, y + sy, 2.6)
-            slot = lines([[(sx - 1.9, y + sy - 1.9), (sx + 1.9, y + sy + 1.9)], [(sx - 1.9, y + sy + 1.9), (sx + 1.9, y + sy - 1.9)]], .55, aa=.3)
-            screws = np.maximum(screws, sc * (1 - slot * .8))
+            hd = circle(*B([(sx, y + sy)])[0], 2.6 * sc)
+            slot = lines([B([(sx - 1.9, y + sy - 1.9), (sx + 1.9, y + sy + 1.9)]), B([(sx - 1.9, y + sy + 1.9), (sx + 1.9, y + sy - 1.9)])], .55 * sc, aa=.3)
+            screws = np.maximum(screws, hd * (1 - slot * .8))
         rel += pm * (1.2 + border * 1.4 + ros * 1.6 + scroll * 1.4 + screws * 1.8)
     knuckle = np.clip(1 - np.abs(xx - x) / 3.6, 0, 1) * (np.abs(yy - y) < 29)
     seg = (np.abs(((yy - y) / 10.5) % 1 - .5) < .03) * knuckle
@@ -117,12 +121,12 @@ def hinge(alb, h, metal, x, y):
     rel = ndi.gaussian_filter(rel, .5)
     # фон пластины в тёмной патине, литой узор и края натёрты до блеска
     orn = np.clip((rel - 1.2 * plate) / 1.6, 0, 1)
-    dark, bright = np.array((.30, .22, .11)), np.array((.86, .70, .40))
+    dark, bright = np.array(patina), np.array((.86, .70, .40))
     col = dark[None, None] * (1 - orn[..., None]) + bright[None, None] * orn[..., None]
     col = np.where((knuckle > 0)[..., None] | caps[..., None], bright * .9, col)
     col = col * (.82 + .3 * fbm(H, W, 40, 40, 9, 2))[..., None]
     alb = put(alb, m, col); metal = np.maximum(metal, m)
-    h = h * (1 - m) + m * (25 + rel * 1.1)
+    h = h * (1 - m) + m * (top + rel * 1.1 * sc)
     return alb, h, metal
 
 
@@ -134,7 +138,7 @@ def board_arevakhach(layers=False, center=None, soft_bays=False):
     alb = stain(base, STAIN, 1.6)
     # морилка темнее к краям доски и в углублениях
     yy, xx = np.mgrid[0:H, 0:W] / S
-    edge = np.minimum.reduce([xx, 1100 - xx, yy, 700 - yy])
+    edge = np.minimum.reduce([xx, np.abs(xx - 550), 1100 - xx, yy, 700 - yy])
     alb = alb * (.78 + .22 * np.clip(edge / 70, 0, 1))[..., None]
     alb = alb * (.88 + .24 * fbm(H, W, 2, 3, 5, 3))[..., None]      # морилка легла неровно, как на настоящей доске
     light = stain(phototex('cherry_veneer', vertical=True, off=(400, 900)), (.86, .66, .45), 1.1)   # натуральный бук
@@ -143,28 +147,16 @@ def board_arevakhach(layers=False, center=None, soft_bays=False):
         alb = np.zeros((H, W, 3)); alb[..., 0] = 1
         alb = alb * (.80 + .20 * np.clip(edge / 70, 0, 1))[..., None]
         light = np.zeros((H, W, 3)); light[..., 1] = 1; light_h = light
-    # корпус: прямой, скруглённые углы, профилированный край
-    body = rrect(0, 0, 1100, 700, 18, aa=.8)
-    d = ndi.distance_transform_edt(body > .5) / S
-    h = 26 * np.clip(d / 12, 0, 1) ** .55 - 4 * np.exp(-((d - 16) / 2) ** 2)
+    # корпус: две половины-коробки со щелью, утопленные поля, лотки у внешних бортов (tools/halves.py)
+    bx = hv.box(); h, body, fields = bx['h'], bx['body'], bx['fields']
     gloss = np.full((H, W), .8)
-    # поля чуть утоплены, по краю — уступ
-    fields = np.maximum(rrect(30, 30, 470, 670, 8), rrect(530, 30, 970, 670, 8))
-    h -= ndi.gaussian_filter(fields, 1.2 * S) * 5
-    alb = alb * (1 - outline(fields, 1.2)[..., None] * .45)
-    # стык половин
-    gap = rrect(497, 20, 503, 680, 2); h -= gap * 14; alb = alb * (1 - gap[..., None] * .7)
-    # лотки — продольные желоба в раме справа
-    for y0 in (40, 360):
-        tm = rrect(1022, y0, 1088, y0 + 300, 30)
-        dd = ndi.distance_transform_edt(tm > .5) / S
-        h -= tm * 16 * (1 - np.exp(-dd / 10))
-        alb = alb * (1 - tm[..., None] * .12)
+    alb = alb * (1 - outline(fields, 1.2)[..., None] * .45) * hv.contact(fields)[..., None]
+    alb = alb * (1 - bx['trays'][..., None] * .15)
     # резной бордюр у края поля: приподнятая полоса с точечной насечкой; под каждым пунктом в ней вырезана арка,
     # скруглённая к краю и плавно уходящая в поле — в её скруглении лежит голова капли
     band = np.zeros((H, W))
-    for x0 in (30, 530):
-        band = np.maximum(band, rrect(x0 + 3, 33, x0 + 437, 68, 3, aa=.5) + rrect(x0 + 3, 632, x0 + 437, 667, 3, aa=.5))
+    for x0, x1 in hv.FIELDS:
+        band = np.maximum(band, rrect(x0 + 2, 32, x1 - 2, 68, 3, aa=.5) + rrect(x0 + 2, 632, x1 - 2, 668, 3, aa=.5))
     band = np.clip(band, 0, 1)
     holes = np.zeros((H, W)); bays = np.zeros((H, W)); bayd = np.zeros((H, W))
     for i in range(24):
@@ -201,7 +193,7 @@ def board_arevakhach(layers=False, center=None, soft_bays=False):
     burn = outline(inl, .9)
     alb = alb * (1 - burn[..., None] * .8)
     # аревахач в центре половины: лопасти — светлый бук, между ними тонкие тёмные линии; вокруг витой жгут
-    for cx in (250, 750):
+    for cx in hv.CX:
         if center: alb, h = center(alb, h, cx, light)        # другой рисунок в медальоне (гранат, Севан)
         else:
             sl, union, petals, angles = arevakhach_masks(cx, 350, 99, n=12, band=.02)
@@ -223,7 +215,7 @@ def board_arevakhach(layers=False, center=None, soft_bays=False):
     # латунные петли
     metal = np.zeros((H, W))
     for y in (110, 590):
-        alb, h, metal = hinge(alb, h, metal, 500, y)
+        alb, h, metal = hinge(alb, h, metal, 550, y, .76, hv.WALL, (.50, .37, .19))
     if layers:
         return dict(h=h, body=body, metal=metal, alb=alb)
     rgb = shade(alb, h, gloss, metal, exp=70)
@@ -293,16 +285,14 @@ def dump_layers(name):
         return np.zeros_like(alb)
     def cap_save(n, rgb, alpha): got['alpha'] = alpha
     def bronze_hinges(alb, h, metal, metal_col):
-        for y in (148, 552): alb, h, metal = hinge(alb, h, metal, 500, y)
+        for y in (148, 552): alb, h, metal = hinge(alb, h, metal, 550, y, .76, hv.WALL, (.50, .37, .19))
         return alb, h, metal
     saved = rb.wood, rb.shade, rb.save, rb.hinge_layer
     rb.wood, rb.shade, rb.save = photo_wood, cap_shade, cap_save
     if name == 'yerevan': rb.hinge_layer = bronze_hinges
     try: getattr(rb, 'board_' + name)()
     finally: rb.wood, rb.shade, rb.save, rb.hinge_layer = saved
-    np.savez_compressed(os.path.join(os.path.dirname(__file__), '..', '.preview', f'layers-{name}.npz'),
-                        **{k: np.asarray(v, np.float32) for k, v in got.items()})
-    print('saved layers', name)
+    hv.dump(name, got['alb'], got['h'], got['gloss'], got['metal'], got['alpha'])
 
 
 def board_lid_layers(medal=True):
@@ -481,7 +471,7 @@ def to_generic(name, L):
     a = L['alb']; R, G_, B_ = a[..., :1], a[..., 1:2], a[..., 2:3]
     metal = L['metal'][..., None]
     if name in FIELD_TONE:                                    # поля другим тоном, рама остаётся орехом
-        fld = np.maximum(rrect(34, 34, 466, 666, 8), rrect(534, 34, 966, 666, 8))[..., None]
+        fld = np.maximum(rrect(98, 31, 522, 669, 5), rrect(578, 31, 1002, 669, 5))[..., None]
         dark = dark * (1 - fld) + photo_wood(h_, w_, *FIELD_TONE[name], seed=13, vertical=True, contrast=.6) * fld
     red = photo_wood(h_, w_, *RED, seed=14, vertical=True, contrast=.5)
     if name == 'goldrev':                                     # вся светлая инкрустация — полированное золото
@@ -490,9 +480,11 @@ def to_generic(name, L):
         L = dict(L); L['metal'] = metal[..., 0]
     alb = dark * R + light * G_ + red * B_ * (1 - metal)
     alb = alb * (1 - metal) + a * metal if name != 'goldrev' else alb
-    out = dict(h=L['h'], alb=alb, gloss=np.ones_like(L['h']), metal=L['metal'], alpha=L['body'])
-    np.savez_compressed(os.path.join(os.path.dirname(__file__), '..', '.preview', f'layers-{name}.npz'),
-                        **{k: np.asarray(v, np.float32) for k, v in out.items()})
+    if name == 'lid':
+        out = dict(h=L['h'], alb=alb, gloss=np.ones_like(L['h']), metal=L['metal'], alpha=L['body'])
+        np.savez_compressed(os.path.join(os.path.dirname(__file__), '..', '.preview', f'layers-{name}.npz'),
+                            **{k: np.asarray(v, np.float32) for k, v in out.items()})
+    else: hv.dump(name, alb, L['h'], np.ones_like(L['h']), L['metal'], L['body'])
     print('saved generic layers', name)
 
 if __name__ == '__main__':

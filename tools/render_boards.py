@@ -152,8 +152,8 @@ def arc_text_mask(txt, cx, cy, radius, size, font=ARM_FONT, spacing=1.0, bottom=
 
 # ---------- геометрия ----------
 def ptX(i):
-    if i < 12: return 925 - 70 * i if i < 6 else 425 - 70 * (i - 6)
-    j = i - 12; return 75 + 70 * j if j < 6 else 575 + 70 * (j - 6)
+    if i < 12: return 965 - 70 * i if i < 6 else 485 - 70 * (i - 6)
+    j = i - 12; return 135 + 70 * j if j < 6 else 615 + 70 * (j - 6)
 
 
 def is_top(i): return i >= 12
@@ -689,20 +689,24 @@ def bowl(mask, depth, soft=12):
 
 
 def hinge_layer(alb, h, metal, metal_col):
+    """петли на бортах у щели: по пластине на каждую половину, между ними ось"""
+    import halves as hv
+    X = 550
     for y in (118, 522):
-        m = rrect(482, y, 518, y + 60, 4)
+        m = np.maximum(rrect(X - 21, y, X - 2.5, y + 60, 3), rrect(X + 2.5, y, X + 21, y + 60, 3))
         alb = put(alb, m, np.ones((H, W, 3)) * np.array(metal_col))
-        d = ndi.distance_transform_edt(m > .5) / S
-        h = h + m * (6 + 2 * np.clip(d / 3, 0, 1))
-        metal = np.maximum(metal, m)
-        for yy in (y + 12, y + 48):
-            for xx in (490, 510):
-                sm = circle(xx, yy, 3.2)
-                h = h - sm * 2.5
-                ring = np.clip(circle(xx, yy, 3.2) - circle(xx, yy, 1.4), 0, 1)
+        h = h * (1 - m) + m * (hv.WALL + 3)
+        kn = rrect(X - 4, y - 2, X + 4, y + 62, 3)
+        alb = put(alb, kn, np.ones((H, W, 3)) * np.array(metal_col))
+        yy, xx = np.mgrid[0:H, 0:W] / S
+        rod = np.sqrt(np.clip(1 - ((xx - X) / 4.2) ** 2, 0, 1)) - (np.abs(((yy - y) / 12) % 1 - .5) < .04) * .35
+        h = h * (1 - kn) + kn * (hv.WALL + 2 + rod * 5)
+        metal = np.maximum(metal, np.maximum(m, kn))
+        for yy_ in (y + 12, y + 48):
+            for xx_ in (X - 13, X + 13):
+                sm = circle(xx_, yy_, 3.2)
+                h = h - sm * 2.0
                 alb = put(alb, sm * .5, np.zeros((H, W, 3)) + .12)
-        knuckle = rrect(497, y - 2, 503, y + 62, 3)
-        h = h + knuckle * 3
     return alb, h, metal
 
 
@@ -762,14 +766,14 @@ def board_ararat():
 
 
 def board_yerevan():
+    import halves as hv
     alb = wood(H, W, *PINE, rings=12, seed=21, contrast=.85, fiber=.18, warp=2.8)
-    outline = wavy_rect(10, 10, 1090, 690, 13, 7, 3)
-    fm, h = carved_frame(outline, 24)
+    bx = hv.box(wavy=hv.waves(9)); fm, h = bx['body'], bx['h'] + 0   # две половины, у каждой свой волнистый край
     gloss = np.full((H, W), .5)
-    fields = np.maximum(field_with_bays(40, 30, 14), field_with_bays(540, 30, 14))
+    fields = bx['fields']
     falb = wood(H, W, (.74, .50, .24), (.40, .22, .07), rings=7, seed=25, vertical=True, contrast=.9, fiber=.2, warp=3.2)
     alb = put(alb, fields, falb)
-    h -= ndi.gaussian_filter(fields, 2 * S) * 14
+    alb = alb * hv.contact(fields)[..., None]
     rim = np.clip(ndi.gaussian_filter(fields, 4 * S) - fields, 0, 1)
     alb = alb * (1 - rim[..., None] * .35)
     btex = wood(H, W, *BIRCH, rings=30, seed=28, vertical=True, contrast=.3, fiber=.08, warp=1)
@@ -784,7 +788,7 @@ def board_yerevan():
         cy = 84 if top else 616
         sp = [(x + (7 - t * 5) * math.cos(t * 9), cy + (7 - t * 5) * math.sin(t * 9)) for t in np.linspace(0, 1.2, 50)]
         swirls.append(sp)
-        if edge_pt and x < 500: dots.append((x, tip + 16 * d))   # у коротких пунктов и у Гарни точек нет: там резьба
+        if edge_pt and x < 550: dots.append((x, tip + 16 * d))   # у коротких пунктов и у Гарни точек нет: там резьба
         if i % 6 != 5: dots.append((x + (35 if top else -35), 66 if top else 634))
     dm = polys(drops)
     alb = put(alb, dm, btex)
@@ -797,7 +801,7 @@ def board_yerevan():
     for (x, y) in dots: dmask = np.maximum(dmask, circle(x, y, 4.5))
     alb = put(alb, dmask, btex)
     # резьба прямо по полю, во всю высоту средней полосы: слева хачкар, справа храм Гарни в три четверти
-    for cx, make in ((250, lambda: khachkar(sc=3.0).result()), (750, lambda: garni_relief(400, 292, 1.5))):
+    for cx, make in ((hv.CX[0], lambda: khachkar(sc=3.0).result()), (hv.CX[1], lambda: garni_relief(400, 292, 1.5))):
         hl = make()
         nh, nw = hl.shape; y0, x0 = int(round(350 * S - nh / 2)), int(round(cx * S - nw / 2))
         win = (slice(y0, y0 + nh), slice(x0, x0 + nw))
@@ -808,33 +812,26 @@ def board_yerevan():
         cav = np.clip((ndi.gaussian_filter(hl, 5) - hl) / 3.5, 0, 1) + np.clip(-hl / 6, 0, 1)
         pw = np.clip(cav, 0, 1)[..., None] * .5
         alb[win] = alb[win] * (1 - pw) + np.array((.34, .19, .07)) * pw
-    gap = rrect(497.5, 30, 502.5, 670, 2)
-    h -= gap * 14
-    alb = alb * (1 - gap[..., None] * .6)
     metal = np.zeros((H, W))
     alb, h, metal = hinge_layer(alb, h, metal, (.80, .64, .34))
-    for y0 in (40, 360):
-        tm = rrect(1016, y0, 1086, y0 + 300, 35)
-        h -= bowl(tm, 20)
-    cup = circle(1051, 350, 10)
-    h -= bowl(cup, 8, 5)
+    alb = alb * (1 - bx['trays'][..., None] * .12)
     rgb = shade(alb, h, gloss, metal)
     rgb = rgb + sheen(H, W, .05) * fm[..., None]
     save('yerevan', rgb, fm)
 
 
 def board_glass():
+    import halves as hv
     alb = wood(H, W, (.46, .28, .12), (.24, .13, .05), rings=14, seed=41, contrast=.85, fiber=.16)   # орех с ярким рисунком
-    outline = wavy_rect(10, 10, 1090, 690, 12, 7, 3)
-    fm, h = carved_frame(outline, 22)
+    bx = hv.box(wavy=hv.waves(8), tray_r=12); fm, h = bx['body'], bx['h'] + 0
     gloss = np.full((H, W), .25)
-    fields = np.maximum(field_with_bays(40, 27, 15), field_with_bays(540, 27, 15))
+    fields = bx['fields']
     glass = np.ones((H, W, 3)) * np.array((.045, .05, .06))
     # под стеклом — тёмный камень и две звёзды-розы ветров: восемь равных лучей,
     # у каждого луча одна половина залита белой краской, вторая — только тонкий контур
     stone = np.array((.10, .10, .11)) * (.75 + .5 * fbm(H, W, 40, 60, 43, 5)[..., None])
     glass = put(glass, fields, stone)
-    for cx in (250, 750):
+    for cx in hv.CX:
         R, r = 172, 52
         halves = star_halves(cx, 350, R, r, n=8)
         lt = polys([b for a, b in halves])
@@ -852,18 +849,13 @@ def board_glass():
     tl = lines(tri, 1.3)
     glass = glass + tl[..., None] * .22
     alb = put(alb, fields, glass)
-    h -= ndi.gaussian_filter(fields, 1.2 * S) * 10
+    alb = alb * hv.contact(fields, .4)[..., None]
     gloss = gloss * (1 - fields) + fields * 1.0
-    gap = rrect(497.5, 30, 502.5, 670, 2)
-    h -= gap * 14
-    alb = alb * (1 - gap[..., None] * .6)
     metal = np.zeros((H, W))
     alb, h, metal = hinge_layer(alb, h, metal, (.75, .75, .78))
-    for y0 in (40, 360):
-        tm = rrect(1016, y0, 1086, y0 + 300, 12)
-        h -= bowl(tm, 18, 8)
-        alb = put(alb, tm * .85, np.ones((H, W, 3)) * np.array((.05, .05, .06)))
-        gloss = np.maximum(gloss, tm)
+    tm = bx['trays']
+    alb = put(alb, tm * .85, np.ones((H, W, 3)) * np.array((.05, .05, .06)))
+    gloss = np.maximum(gloss, tm)
     rgb = shade(alb, h, gloss, metal, exp=80)
     # отражения в стекле
     refl = sheen(H, W, .16, .55, .12, .38) + sheen(H, W, .05, .55, .3, .7)

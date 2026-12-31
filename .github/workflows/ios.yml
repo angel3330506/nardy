@@ -10,6 +10,7 @@ on:
     paths: ['ios-shell/**', 'tools/app/**', 'tools/vendor.py', '.github/workflows/ios.yml']   # правки самой игры приходят обновлением, пересборка не нужна
 permissions:
   contents: write
+concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }   # новая правка отменяет сборку прежней
 jobs:
   ipa:
     runs-on: macos-15

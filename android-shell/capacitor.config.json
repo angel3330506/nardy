@@ -3,10 +3,8 @@
   "appName": "Нарды: длинные и короткие",
   "webDir": "www",
   "server": {
-    "url": "https://angel3330506.github.io/nardy/",
-    "allowNavigation": [
-      "angel3330506.github.io"
-    ]
+    "androidScheme": "https",
+    "hostname": "angel3330506.github.io"
   },
   "android": {
     "backgroundColor": "#0c0b0a",
@@ -19,6 +17,14 @@
     "LocalNotifications": {
       "smallIcon": "ic_stat_nardy",
       "iconColor": "#d9b56a"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "",
+      "channelUrl": "",
+      "autoDeleteFailed": false,
+      "resetWhenUpdate": true
     }
   }
 }

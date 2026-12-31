@@ -2,17 +2,21 @@
   "appId": "am.nardy.game",
   "appName": "Нарды",
   "webDir": "www",
-  "server": {
-    "url": "https://angel3330506.github.io/nardy/",
-    "allowNavigation": [
-      "angel3330506.github.io"
-    ]
-  },
   "ios": {
     "contentInset": "never",
     "backgroundColor": "#0c0b0a",
     "scrollEnabled": false,
     "appendUserAgent": "NardyApp",
     "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "",
+      "channelUrl": "",
+      "autoDeleteFailed": false,
+      "resetWhenUpdate": true
+    }
   }
 }

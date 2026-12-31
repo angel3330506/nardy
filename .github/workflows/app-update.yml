@@ -1,0 +1,28 @@
+# Правки для приложений: после каждой выкладки игры собираем архив, приложения докачивают его сами (index.html, APP_FEED).
+# Приложения берут архив, только если номер сборки (APP_VERSION) больше их собственного и сумма файла совпала.
+name: App update
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'privacy.html', 'boards/**', 'sounds/**', 'icons/**', 'tools/app/**', 'tools/vendor.py', '.github/workflows/app-update.yml']
+permissions:
+  contents: write
+concurrency: { group: app-update }
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/app/build.py /tmp/www /tmp/upd
+      - name: Релиз app-latest
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --latest=false --title "Правки для приложений" --notes "Служебное: приложения «Нарды» берут отсюда обновления игры. Не удалять."
+          B=$(python3 -c "import json;print(json.load(open('/tmp/upd/latest.json'))['build'])")
+          # уже выложенную сборку не подменяем: у кого-то она могла начать скачиваться
+          if gh release view app-latest --json assets -q '.assets[].name' | grep -qx "nardy-$B.zip"; then echo "Сборка $B уже выложена: поднимите APP_VERSION"; exit 0; fi
+          gh release upload app-latest /tmp/upd/nardy-$B.zip          # сначала архив, потом указатель на него
+          gh release upload app-latest /tmp/upd/latest.json --clobber
+          # храним три последние сборки
+          gh release view app-latest --json assets -q '.assets[].name' | grep '^nardy-' | sort -t- -k2 -n -r | tail -n +4 | while read f; do gh release delete-asset app-latest "$f" -y; done

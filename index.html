@@ -1067,7 +1067,7 @@ html.lite .d3.grab .cube,html.lite .d3.grab .shadow{animation:none}
 <script>
 /* ---------- Яндекс Игры ----------
    Сборка tools/yandex/build.py подключает /sdk.js и ставит window.YA_BUILD. На сайте и в приложении всё это выключено. */
-const YA=!!window.YA_BUILD; let YSDK=null, yaReadySent=false, yaPlaying=false, yaPaused=false;
+const YA=!!window.YA_BUILD; /* приложения (tools/app/build.py ставит window.APP_BUILD): игра целиком внутри, сайт не нужен */ const APP=!!window.APP_BUILD, LOCAL=YA||APP; let YSDK=null, yaReadySent=false, yaPlaying=false, yaPaused=false;
 const yaInit=YA&&window.YaGames?YaGames.init().then(sdk=>{ YSDK=sdk;
     // язык — из SDK (требование модерации); если он не совпал с тем, что угадали при загрузке, перезапускаемся один раз
     try{ const want=yaLang(sdk.environment.i18n.lang); let own=null; try{ own=JSON.parse(localStorage.getItem('nardy-settings-v1')||'{}').lang; }catch(e){}
@@ -1172,6 +1172,7 @@ function probeFps(){
 }
 // GAME_VERSION — для людей, меняется при крупных обновлениях; APP_VERSION — номер сборки для кэша, растёт при каждой выкладке
 const GAME_VERSION='1.0';
+const APP_FEED='https://github.com/angel3330506/nardy/releases/download/app-latest/';   // правки для приложений (.github/workflows/app-update.yml)
 const APP_VERSION='179';   // совпадает с V в sw.js: номер сборки (имя кэша)
 // AV — короткие хеши содержимого картинок (их пишет tools/stamp.py): адрес меняется, только когда меняется сам файл,
 // поэтому после обновления заново качается лишь то, что изменилось
@@ -2681,7 +2682,7 @@ function beadClick(vol=.5,delay=0){
 let bugShot=null;
 async function snapScreen(){
   try{
-    if(!window.html2canvas) await new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=YA?'vendor/html2canvas.min.js':'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); });
+    if(!window.html2canvas) await new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=LOCAL?'vendor/html2canvas.min.js':'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); });
     const c=await html2canvas(document.body,{scale:.5,backgroundColor:'#1c120a',logging:false,useCORS:true});
     return c.toDataURL('image/jpeg',.6);
   }catch(e){ console.error(e); return null; }
@@ -3230,10 +3231,12 @@ const FBV='10.12.2', CHAIN=2000;
 const NETB_fb={
   async init(){
     if(this.db) return;
-    const g=m=>import(YA?`./vendor/firebase/firebase-${m}.js`:`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}.js`);
+    const g=m=>import(LOCAL?`./vendor/firebase/firebase-${m}.js`:`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}.js`);
     const [A,Au,D]=await Promise.all([g('app'),g('auth'),g('database')]);
     this.D=D;
-    const app=A.initializeApp(FB_CFG), auth=Au.getAuth(app);
+    const app=A.initializeApp(FB_CFG);
+    // в приложении getAuth на iPhone зависает (ждёт окно входа с сайта Google) — берём только хранилище; ключи те же, игрок остаётся собой
+    const auth=APP?Au.initializeAuth(app,{persistence:[Au.indexedDBLocalPersistence,Au.browserLocalPersistence]}):Au.getAuth(app);
     let u=await new Promise(r=>{const un=Au.onAuthStateChanged(auth,x=>{un();r(x);});});
     if(!u) u=(await Au.signInAnonymously(auth)).user;
     this.uid=u.uid; this.db=D.getDatabase(app);
@@ -3333,7 +3336,7 @@ async function diceFrom(a,b,distinct){
   }
 }
 const flipP=p=>flipXY(p);                 // поворот поля на 180°: чёрные видят доску со своей стороны
-const netLink=code=>`${location.origin}${location.pathname}?room=${code}${MOCK?'&mock':''}`;
+const netLink=code=>`${APP?SITE:location.origin+location.pathname}?room=${code}${MOCK?'&mock':''}`;
 const netKey=code=>`nardy-net-${code}-${NETB.uid}`;
 
 /* друзья, приглашения, рейтинг */
@@ -3866,7 +3869,8 @@ let introRecenter=null;
 addEventListener('resize',()=>requestAnimationFrame(fitMenu)); addEventListener('orientationchange',()=>setTimeout(fitMenu,300));
 function showMenu(){
   if(G&&mode==='ai'&&!G.tutor&&G.phase!=='over'&&document.body.classList.contains('playing')&&(G.turns[0]|0)>0) statEv('left');   // ушёл посреди партии
-  if(window.__swReload){ location.reload(); return; }   // во время партии вышла новая версия — подхватываем её в меню
+  if(window.__swReload){ location.reload(); return; }
+  if(window.__appUpdate&&!NET){ setTimeout(window.__appUpdate,0); }   // во время партии вышла новая версия — подхватываем её в меню
   endFxReset();
   yaGameplay(false); keepAwake(false); document.body.classList.remove('playing'); ambientSync(); $('menu').hidden=false; requestAnimationFrame(fitMenu); setTimeout(fitMenu,400);
   const v=readSaved();
@@ -4418,7 +4422,7 @@ for(const [id,v] of [['bTutorL','long'],['bTutorS','short']]) $(id).addEventList
 $('tutorSkip').addEventListener('click',()=>{ statEv('tut-skip'); $('tutorSheet').hidden=true; finishTutor($('tutorSheet').dataset.v||'long'); });
 { const room=new URLSearchParams(location.search).get('room'); if(room&&/^[a-z0-9]{4,12}$/.test(room)){ statEv('inv-in'); netEnter(room); } }
 // при каждом запуске проверяем, нет ли новой версии; новая подхватывается со следующего открытия меню
-if(!YA&&'serviceWorker' in navigator && location.protocol==='https:'){
+if(!LOCAL&&'serviceWorker' in navigator && location.protocol==='https:'){
   // новая сборка встала (sw.js: skipWaiting + clients.claim) — страница ещё старая: перезагружаемся сразу, а во время партии —
   // при выходе в меню (партия сохранена). Без этого обновление было видно только со второго запуска.
   let hadCtl=!!navigator.serviceWorker.controller;
@@ -4431,7 +4435,7 @@ if(!YA&&'serviceWorker' in navigator && location.protocol==='https:'){
 }
 // игра, свёрнутая на телефоне, живёт в памяти днями и сама о новой версии не узнаёт: сверяемся при каждом возвращении в неё.
 // С service worker обновление дальше идёт как при запуске; в приложении для iPhone его нет — обновляем страницу сами
-if(!YA&&location.protocol==='https:'){
+if(!LOCAL&&location.protocol==='https:'){
   let last=Date.now();
   document.addEventListener('visibilitychange',async()=>{
     if(document.hidden||Date.now()-last<60000||window.__swReload) return; last=Date.now();
@@ -4443,6 +4447,47 @@ if(!YA&&location.protocol==='https:'){
       window.__swReload=true; if(!document.body.classList.contains('playing')) location.reload();   // во время партии — при выходе в меню
     }catch(e){}
   });
+}
+// приложение: игра лежит внутри, а правки докачиваются в фоне и встают только в меню. Если новая сборка не запустилась,
+// приложение само возвращается к прежней (notifyAppReady не вызван). Без сети ничего не ждём
+if(APP){
+  const CP=(window.Capacitor&&window.Capacitor.Plugins)||{}, UP=CP.CapacitorUpdater, HTTP=CP.CapacitorHttp;
+  if(UP) UP.notifyAppReady().catch(()=>{});
+  // кэш прежнего приложения, которое открывало сайт, больше не нужен
+  try{ caches.keys().then(ks=>ks.filter(k=>k.startsWith('nardy-v')).forEach(k=>caches.delete(k))).catch(()=>{}); }catch(e){}
+  // iPhone: прогресс прежней версии лежит в хранилище сайта — переносим один раз, пока игрок в меню. Без сети повторим при следующем запуске
+  const MOVED='nardy-moved', N=CP.NardyNative;
+  const moveOld=async()=>{
+    if(!N||!N.oldProgress||localStorage.getItem(MOVED)||!idle('tutorSheet')) return;   // у «новичка» открыто предложение обучения — это не помеха
+    const {ls={},fb=[]}=JSON.parse((await N.oldProgress()).data);
+    if(!idle('tutorSheet')) return;                         // начал партию, пока грузилось, — перенесём в другой раз
+    const keys=Object.keys(ls).filter(k=>k.startsWith('nardy-')&&!['nardy-boot',MOVED].includes(k));
+    if(keys.length&&fb.length) await new Promise((ok,no)=>{  // вход Firebase: тот же игрок, рейтинг и друзья
+      const o=indexedDB.open('firebaseLocalStorageDb',1);
+      o.onupgradeneeded=()=>o.result.createObjectStore('firebaseLocalStorage',{keyPath:'fbase_key'});
+      o.onerror=no; o.onsuccess=()=>{ const t=o.result.transaction('firebaseLocalStorage','readwrite'); fb.forEach(x=>t.objectStore('firebaseLocalStorage').put(x));
+        t.oncomplete=()=>{ o.result.close(); ok(); }; t.onerror=no; }; });
+    keys.forEach(k=>localStorage.setItem(k,ls[k])); localStorage.setItem(MOVED,'1');
+    if(keys.length) location.reload();
+  };
+  const idle=over=>!NET&&!document.hidden&&!document.body.classList.contains('playing')&&!$('menu').hidden&&!document.documentElement.classList.contains('introPending')
+    &&![...document.querySelectorAll('.win,.sheet,.drawer-back')].some(e=>e.id!==over&&!e.hidden&&e.getClientRects().length);
+  let ready=null, busy=false, last=0;
+  window.__appUpdate=()=>{ if(!ready||!idle()) return; const id=ready; ready=null; UP.set({id}).catch(()=>{}); };
+  const check=async()=>{
+    if(!UP||!HTTP||busy||ready||Date.now()-last<60000) return; busy=true; last=Date.now();
+    try{
+      const r=await HTTP.get({url:APP_FEED+'latest.json?t='+Date.now(),connectTimeout:8000,readTimeout:8000});
+      const j=typeof r.data==='string'?JSON.parse(r.data):r.data;
+      if(!j||!(+j.build>+APP_VERSION)||!/^[0-9a-f]{64}$/.test(j.checksum||'')) return;
+      const version='1.0.'+(+j.build), have=((await UP.list()).bundles||[]).find(b=>b.version===version);
+      if(have&&have.status==='error') return;             // эта сборка уже не запустилась — ждём следующую
+      const b=have&&/^(success|pending)$/.test(have.status)?have:await UP.download({url:APP_FEED+`nardy-${+j.build}.zip`,version,checksum:j.checksum});
+      ready=b.id; window.__appUpdate();
+    }catch(e){} finally{ busy=false; }
+  };
+  setTimeout(()=>moveOld().catch(()=>{}).then(check),4000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ window.__appUpdate(); check(); } });
 }
 $('appVer').textContent=`Версия ${GAME_VERSION} (${APP_VERSION})`;   // номер сборки — чтобы было видно, обновилась ли игра
 })();

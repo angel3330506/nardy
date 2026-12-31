@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Сборка Android-приложения «Нарды» (для RuStore): подписанные APK и AAB.
-# Приложение открывает игру с сайта (как айфоновское): обновления игры приходят сами, пересобирать нужно только при смене оболочки.
+# Игра целиком внутри приложения (tools/app/build.py), сайт для запуска не нужен; правки приложение докачивает само (app-update.yml).
+# Пересобирать нужно при смене оболочки. hostname в capacitor.config.json — адрес прежнего сайта: сам сайт не открывается,
+# но под этим адресом у игроков лежит прогресс прошлых версий. Не менять, иначе прогресс пропадёт!
 # Нужно: ANDROID_HOME (SDK: platforms;android-35, build-tools;35.0.0), Java 21, Node 20.
 # Ключ подписи (хранить вечно! без него в RuStore не выпустить обновление): KEYSTORE=путь.jks KS_PASS=пароль KEY_ALIAS=nardy
 # Запуск из корня репозитория: tools/android/build.sh <папка_сборки> [versionCode] [versionName]
@@ -8,8 +10,8 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); OUT=$(mkdir -p "$1" && cd "$1" && pwd); VC=${2:-1}; VN=${3:-1.0}
 cd "$OUT"; rm -rf app; mkdir app; cd app
 npm init -y >/dev/null
-npm i -s @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/haptics@7 @capacitor/app@7 @capacitor/share@7 @capacitor/filesystem@7 @capacitor/local-notifications@7 "$ROOT"/android-shell/nardy-ads
-mkdir www && cp -R "$ROOT"/index.html "$ROOT"/boards "$ROOT"/sounds "$ROOT"/icons www/   # запасная копия игры (если сайт недоступен)
+npm i -s @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/haptics@7 @capacitor/app@7 @capacitor/share@7 @capacitor/filesystem@7 @capacitor/local-notifications@7 @capgo/capacitor-updater@7.54.14 "$ROOT"/android-shell/nardy-ads
+python3 "$ROOT"/tools/app/build.py www
 cp "$ROOT"/android-shell/capacitor.config.json .
 npx cap add android >/dev/null
 J=android/app/src/main/java/am/nardy/game; cp "$ROOT"/android-shell/MainActivity.java $J/MainActivity.java

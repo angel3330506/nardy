@@ -3,5 +3,5 @@ def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
 settingsEvaluated { s -> s.pluginManagement.repositories { maven { url MIRROR } } }
 allprojects {
     buildscript { repositories { maven { url MIRROR } } }
-    repositories { maven { url MIRROR } }
+    repositories { maven { url MIRROR }; maven { url 'https://nexus-external.rustore.ru/repository/maven-rustore-exposed' } }   // RuStore SDK
 }

@@ -1,15 +1,16 @@
 # Сборка iOS-приложения (.ipa без подписи) — для установки через Sideloadly с бесплатным Apple ID.
-# Приложение открывает игру с сайта (как Safari): та же скорость и звуки, обновления приходят сами; офлайн — через кэш.
-# В сборку кладётся и копия игры (www) — запасной вариант на случай, если сайт недоступен при первом запуске.
+# Игра целиком внутри приложения (tools/app/build.py), сайт для запуска не нужен; правки приложение докачивает само (app-update.yml).
+# Ветки, кроме main: только проверка, файл — в артефактах запуска, релиз не трогаем.
 # Результат: релиз «ios-latest» в GitHub с файлом Nardy.ipa.
 name: iOS app
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['index.html', 'boards/**', 'sounds/**', 'icons/**', 'ios-shell/**', '.github/workflows/ios.yml']
+    branches: [main, 'claude/**']
+    paths: ['ios-shell/**', 'tools/app/**', 'tools/vendor.py', '.github/workflows/ios.yml']   # правки самой игры приходят обновлением, пересборка не нужна
 permissions:
   contents: write
+concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }   # новая правка отменяет сборку прежней
 jobs:
   ipa:
     runs-on: macos-15
@@ -21,8 +22,8 @@ jobs:
         run: |
           mkdir app && cd app
           npm init -y >/dev/null
-          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/haptics@7 @capacitor/share@7 @capacitor/filesystem@7 ../ios-shell/nardy-native
-          mkdir www && cp -R ../index.html ../manifest.webmanifest ../privacy.html ../og.jpg ../boards ../sounds ../icons www/
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/haptics@7 @capacitor/share@7 @capacitor/filesystem@7 @capgo/capacitor-updater@7.54.14 ../ios-shell/nardy-native
+          python3 ../tools/app/build.py www
           cp ../ios-shell/capacitor.config.json .
           npx cap add ios
           cp ../ios-shell/AppIcon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
@@ -30,14 +31,16 @@ jobs:
           for N in Gold Silver; do D=ios/App/App/Assets.xcassets/AppIcon$N.appiconset; mkdir -p $D
             cp ../ios-shell/AppIcon-$N-1024.png $D/icon.png
             printf '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > $D/Contents.json; done
-          # экран загрузки: тёмный, с иконкой игры
-          for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp ../ios-shell/splash-2732.png "$f"; done
+          # картинка запуска: чёрная, как первый кадр заставки, — игра начинается сразу с Аревахача
+          for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp ../ios-shell/launch-2732.png "$f"; done
           # без статус-бара, поворот в любую сторону, полноэкранно
           P=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Нарды" $P || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Нарды" $P
           /usr/libexec/PlistBuddy -c "Add :UIStatusBarHidden bool true" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" $P || true
           /usr/libexec/PlistBuddy -c "Set :UIViewControllerBasedStatusBarAppearance false" $P || /usr/libexec/PlistBuddy -c "Add :UIViewControllerBasedStatusBarAppearance bool false" $P
+          # номер сборки: по нему приложение понимает, что поставлена новая версия, и забывает докачанные раньше правки
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(grep -oE "APP_VERSION='[0-9]+'" ../index.html | grep -oE '[0-9]+')" $P
           # только горизонтально (обе стороны)
           for K in UISupportedInterfaceOrientations "UISupportedInterfaceOrientations~ipad"; do
             /usr/libexec/PlistBuddy -c "Delete :$K" $P || true
@@ -54,15 +57,12 @@ jobs:
             -derivedDataPath build ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES="AppIconGold AppIconSilver" ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS=YES CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry ../../../Nardy.ipa Payload
-          # запасная сборка: игра целиком из приложения (копия www), без сайта — на случай, если со страницей сайта в приложении что-то не так
-          python3 - Payload/App.app/capacitor.config.json <<'PY'
-          import json,sys
-          p=sys.argv[1]; c=json.load(open(p)); c.pop('server',None); json.dump(c,open(p,'w'),ensure_ascii=False,indent=1)
-          PY
-          zip -qry ../../../Nardy-local.ipa Payload
-          ls -la ../../../Nardy.ipa ../../../Nardy-local.ipa
+          ls -la ../../../Nardy.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: Nardy-ipa, path: Nardy.ipa }
       - name: Релиз
+        if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete ios-latest -y --cleanup-tag || true
-          gh release create ios-latest Nardy.ipa Nardy-local.ipa --title "Нарды для iPhone (для Sideloadly)" --notes "Собрано из ${GITHUB_SHA::7}. Установка: Sideloadly на Windows/Mac, бесплатный Apple ID; подпись действует 7 дней. Nardy-local.ipa — запасной вариант: игра внутри приложения, без сайта."
+          gh release create ios-latest Nardy.ipa --title "Нарды для iPhone (для Sideloadly)" --notes "Собрано из ${GITHUB_SHA::7}. Установка: Sideloadly на Windows/Mac, бесплатный Apple ID; подпись действует 7 дней. Игра внутри приложения, правки приходят сами."

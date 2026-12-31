@@ -8,6 +8,7 @@ import WebKit
 //  keepAwake({on}) — экран не гаснет, пока идёт партия;
 //  звук игры не прерывает музыку/подкаст и молчит в беззвучном режиме (категория ambient);
 //  oldProgress() — прогресс из прежней версии, которая открывала сайт (у него своё хранилище);
+//  splashDone({ms}) — убрать картинку запуска: она лежит поверх страницы, пока та не нарисуется (иначе мигает чёрный экран);
 //  setIcon({name}) / getIcon() — золотая и серебряная иконки за турниры двора.
 @objc(NardyNativePlugin)
 public class NardyNativePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -16,6 +17,7 @@ public class NardyNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "oldProgress", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "splashDone", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setIcon", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getIcon", returnType: CAPPluginReturnPromise)
     ]
@@ -23,6 +25,36 @@ public class NardyNativePlugin: CAPPlugin, CAPBridgedPlugin {
     override public func load() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
+        coverWithSplash()
+    }
+
+    // Та же картинка и так же вписана, что в LaunchScreen, — подмену не видно. Если страница не отозвалась, уйдёт сама
+    private var splash: UIImageView?
+    private func coverWithSplash() {
+        guard let web = bridge?.webView, let img = UIImage(named: "Splash") else { return }
+        let v = UIImageView(image: img)
+        v.contentMode = .scaleAspectFill
+        v.clipsToBounds = true
+        v.translatesAutoresizingMaskIntoConstraints = false
+        web.addSubview(v)
+        NSLayoutConstraint.activate([
+            v.topAnchor.constraint(equalTo: web.topAnchor), v.bottomAnchor.constraint(equalTo: web.bottomAnchor),
+            v.leadingAnchor.constraint(equalTo: web.leadingAnchor), v.trailingAnchor.constraint(equalTo: web.trailingAnchor)
+        ])
+        splash = v
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.uncover(0.3) }
+    }
+    private func uncover(_ seconds: Double) {
+        guard let v = splash else { return }
+        splash = nil
+        UIView.animate(withDuration: seconds, animations: { v.alpha = 0 }, completion: { _ in v.removeFromSuperview() })
+    }
+    @objc func splashDone(_ call: CAPPluginCall) {
+        let ms = call.getDouble("ms") ?? 300
+        DispatchQueue.main.async {
+            self.uncover(ms / 1000)
+            call.resolve()
+        }
     }
 
     @objc func keepAwake(_ call: CAPPluginCall) {

@@ -1,5 +1,6 @@
 # Шашки и грани кубика в Blender (Cycles), по слоям tools/pieces_layers.py.
-# Результат: boards/ck-<имя>.png (128×128) и boards/die-<1..6>.png (256×256) с прозрачным фоном.
+# Запуск: python (с bpy) tools/blender_pieces.py <шашка>… | dice [gold]
+# Результат: boards/ck-<имя>.png (192×192) и boards/die-<1..6>.png (256×256) с прозрачным фоном.
 import os, sys, math
 import numpy as np
 import bpy
@@ -54,6 +55,13 @@ def render(name, out_png, size, die=False):
         bs.inputs['Roughness'].default_value = .4; bs.inputs['Coat Weight'].default_value = .5
     elif die or 'ivory' in name:                              # кость кубика — слегка просвечивает
         bs.inputs['Subsurface Weight'].default_value = .15; bs.inputs['Subsurface Radius'].default_value = (.02, .015, .01)
+    if 'edge' in L:                                           # у края лак и блик сходят на нет
+        em = np.repeat(1 - L['edge'][..., None], 3, 2); em = np.concatenate([em, np.ones_like(em[..., :1])], 2).astype(np.float32)
+        eimg = bpy.data.images.new('e', n, n, alpha=True, float_buffer=True); eimg.colorspace_settings.name = 'Non-Color'
+        eimg.pixels.foreach_set(em[::-1].ravel()); eimg.update(); eimg.pack()
+        et = N.new('ShaderNodeTexImage'); et.image = eimg; Lk(tc.outputs['UV'], et.inputs['Vector'])
+        for inp in ('Coat Weight', 'Specular IOR Level'):
+            mu = N.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = bs.inputs[inp].default_value; Lk(et.outputs['Color'], mu.inputs[0]); Lk(mu.outputs[0], bs.inputs[inp])
     tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader')
     Lk(ti.outputs['Alpha'], mx.inputs['Fac']); Lk(tr.outputs['BSDF'], mx.inputs[1]); Lk(bs.outputs['BSDF'], mx.inputs[2])
     Lk(mx.outputs['Shader'], N['Material Output'].inputs['Surface'])
@@ -62,7 +70,7 @@ def render(name, out_png, size, die=False):
     env = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(TEX, 'studio.hdr'))
     w.node_tree.links.new(env.outputs['Color'], w.node_tree.nodes['Background'].inputs['Color'])
     w.node_tree.nodes['Background'].inputs['Strength'].default_value = .6 if die else .35
-    key = bpy.data.lights.new('k', 'AREA'); key.size = 1.2; key.energy = 60 if die else 90
+    key = bpy.data.lights.new('k', 'AREA'); key.size = 1.2; key.energy = 60 if die else 62 if name.endswith(('ivory', 'pearl')) else 90
     ko = bpy.data.objects.new('k', key); sc.collection.objects.link(ko)
     ko.location = (-.4, .6, 1.4); ko.rotation_euler = (math.radians(-25), math.radians(-30), 0)
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 1
@@ -77,9 +85,9 @@ def render(name, out_png, size, die=False):
     print('saved', out_png)
 
 
-CHECKERS = ('khatam', 'khatamd') if 'khatam' in sys.argv else ('silver',) if 'silver' in sys.argv else ('ivory', 'onyx', 'beech', 'walnut') if 'old' in sys.argv else ('pomegranate', 'pearl', 'copper', 'bronze', 'gold')
-for k in (() if 'dice' in sys.argv else CHECKERS):
-    render(f'piece-ck-{k}', os.path.join(OUTD, f'ck-{k}.png'), 128)
+CHECKERS = ('ivory', 'onyx', 'beech', 'walnut', 'pomegranate', 'pearl', 'copper', 'bronze', 'gold', 'silver', 'khatam', 'khatamd')
+for k in (() if 'dice' in sys.argv else [k for k in CHECKERS if k in sys.argv] or CHECKERS):
+    render(f'piece-ck-{k}', os.path.join(OUTD, f'ck-{k}.png'), 192)
 for mat in ((('gold',) if 'gold' in sys.argv else ('bone', 'wood', 'amber')) if 'dice' in sys.argv else ()):
     for v in range(1, 7):
         render(f'piece-die-{mat}-{v}', os.path.join(OUTD, f'die-{v}.png' if mat == 'bone' else f'die-{mat}-{v}.png'), 256, die=mat)

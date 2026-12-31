@@ -1,5 +1,5 @@
 # Крышки закрытых нард (главное меню, заставка, победа, «Поделиться») — резные, у каждой доски своя, в её материалах:
-#   ararat (lid.webp) — резной аревахач на орехе; night — зелёное поле, солнце из пунктов вокруг золочёной звезды;
+#   ararat (lid.webp) — резной аревахач на орехе; night — кованая серебряная луна на чёрном лаке;
 #   glass — чёрная кожа и кованая роза ветров; yerevan — хачкар в плетёной раме; pomegranate — гранат с ветками;
 #   sevan — Севанаванк над волнами; winter — снежинка в кольце гранатовых зёрен; goldrev — золочёный аревахач на тёмном орехе.
 #   ararat-plain, goldrev-plain — те же крышки без аревахача: на них он падает в заставке.
@@ -113,12 +113,12 @@ class Lid:
             for dy in (-18, 0, 18):
                 c = circle(cx, cy + dy, 3); s.h -= c * 3; s.alb = s.alb * (1 - outline(c, .6)[..., None] * .7)
 
-    def out(s, hinges=None):
+    def out(s, hinges=None, rough=1.1):
         # рука мастера: линии чуть гуляют, поверхность не идеально ровная
         amp = 1.0 * S; dy, dx = ((fbm(H, W, 14, 22, q, 2) - .5) * 2 * amp for q in (41, 42)); I = np.mgrid[0:H, 0:W].astype(float); I[0] += dy; I[1] += dx
         wp = lambda a: ndi.map_coordinates(a, I, order=1, mode='nearest')
         s.h = wp(s.h); s.metal = wp(s.metal); s.gloss = wp(s.gloss); s.alb = np.stack([wp(s.alb[..., i]) for i in range(3)], -1)
-        s.h += (fbm(H, W, 90, 70, 43, 2) - .5) * 1.1 * (1 - s.metal)
+        s.h += (fbm(H, W, 90, 70, 43, 2) - .5) * rough * (1 - s.metal)
         # патина в углублениях, потёртость на выступах
         cav = np.clip((ndi.gaussian_filter(s.h, 3) - s.h) / 3.0, 0, 1) * .5 + np.clip((ndi.gaussian_filter(s.h, 11) - s.h) / 9, 0, 1) * .6
         cav = np.clip(cav, 0, 1)[..., None]; s.alb = s.alb * (1 - cav * .72) + np.array((.10, .05, .02)) * cav * .35
@@ -194,24 +194,34 @@ goldrev = lambda medal=True: arev(((.24, .14, .075), (.10, .055, .03)), GOLD, Tr
 
 
 def night():
-    l = Lid(wood(((.40, .24, .12), (.20, .11, .05)), 21))
-    l.beads(33, 4.4, 10, GOLD, True)
-    green = wood(((.09, .30, .19), (.045, .19, .115)), 22, .5)
-    l.up(l.frame(46, 6, 8), 7, 3); l.sink(rrect(54, 54, LW - 54, LH - 54, 6), 16, green, 4.2, .3)
-    l.sink(circle(CX, CY, 206), 16, green, 0, .3)
-    # солнце из 24 пунктов доски: гранёные клинья остриями к звезде
-    red, ivory = wood(((.66, .13, .09), (.44, .07, .05)), 14, .5), maple()
-    for q, tex in ((0, ivory), (1, red)):
-        w = []
-        for k in range(q, 24, 2):
-            a = 2 * math.pi * (k + .5) / 24; hw = math.pi / 24 * .92
-            w.append([(CX + 188 * math.cos(a + t), CY + 188 * math.sin(a + t)) for t in np.linspace(-hw, hw, 8)] + [(CX + 96 * math.cos(a), CY + 96 * math.sin(a))])
-        l.up(polys(w), 19, 21, tex, ridge=True, lift=3)
-    l.up(l.ring(192, 202), 16, 5, GOLD, metal=True); l.up(l.ring(83, 90), 12, 3.5, GOLD, metal=True)
-    star8(l, CX, CY, 80, 27, height=30)
-    for x, y, *_ in corners(97, 99): star8(l, x, y, 27, 9, height=15)
-    for x, y in ((CX, 92), (CX, LH - 92)): star8(l, x, y, 17, 5.5, height=11)
-    return l.out()
+    """«Серебряная луна»: чёрный лак и одна кованая луна с кратерами; от неё расходятся тонкие серебряные кольца"""
+    grain = (.92 + .16 * fbm(H, W, 60, 45, 11, 3))[..., None]; lac = np.array((.050, .047, .053)) * grain; fld = np.array((.036, .038, .052)) * grain
+    l = Lid(lac, .85); R = 176; e = np.clip(ndi.gaussian_filter(edt(l.body), 5 * S) / 24, 0, 1); l.h = TOP * (.72 + .28 * np.sin(e * math.pi / 2)); l.g = l.h.copy()   # мягкая кромка: лак не ловит бликов в углах
+    sil = np.array((.78, .79, .81)) * (.90 + .16 * fbm(H, W, 50, 40, 8, 3))[..., None]
+    l.up(l.frame(24, 3, 14), 4, 1.5, sil, metal=True)
+    l.sink(rrect(44, 44, LW - 44, LH - 44, 9), 13, fld, 0, .85); inn = rrect(47, 47, LW - 47, LH - 47, 7)
+    for k, q in enumerate(np.cumsum(np.linspace(13, 34, 11)) + R + 12):
+        m = np.clip(1.7 - np.abs(rad - q) * S, 0, 1) * inn * max(.15, .85 - k * .07); l.alb = put(l.alb, m, sil); l.metal = np.maximum(l.metal, m); l.h -= m * .8
+    l.up(l.ring(R + 5, R + 10), 7, 2.5, sil, metal=True)
+    # луна как настоящая: моря на своих местах (чернёное серебро), кратеры, лучи от Тихо внизу
+    disc = circle(CX, CY, R); u, v = (xx - CX) / R, (yy - CY) / R
+    wob = (fbm(H, W, 26, 21, 40, 4) - .5) * .42; tex = fbm(H, W, 70, 55, 41, 4)
+    sea = np.zeros((H, W))
+    for x, y, q in ((-.30, -.42, .31), (.20, -.38, .19), (.36, -.10, .22), (-.62, -.08, .27), (-.42, .06, .22), (-.18, .36, .20), (.70, -.32, .11), (.60, .12, .14), (.42, .24, .09), (-.52, .42, .11), (.02, -.72, .10)):
+        sea = np.maximum(sea, np.clip((q - np.hypot(u - x, v - y) + .07 + wob * 1.1) / .24, 0, 1))
+    tu, tv = u + .10, v - .70; ta, tr = np.arctan2(tv, tu), np.hypot(tu, tv)
+    rays = sum(np.exp(-((np.angle(np.exp(1j * (ta - q))) * np.maximum(tr, .1)) / .03) ** 2) * k for q, k in ((-1.2, 1), (-2.2, .7), (-.55, .8), (-1.75, .6), (-2.75, .6), (.1, .5), (3.0, .5))) * np.clip(1 - tr / 1.0, 0, 1) * (.4 + 1.2 * tex)
+    rng = np.random.default_rng(9); cr = np.zeros((H, W)); put_ = []
+    for x, y, c in [(CX - .10 * R, CY + .70 * R, 10), (CX - .33 * R, CY - .02 * R, 8)] + [(None, None, c) for c in np.clip(2.2 * rng.pareto(1.9, 150) + 2.0, 2.0, 13)]:
+        if x is None:
+            q, d0 = rng.uniform(0, 2 * math.pi), (R - 8) * math.sqrt(rng.random()); x, y = CX + d0 * math.cos(q), CY + d0 * math.sin(q)
+            if rng.random() < .75 * sea[int(y * S), int(x * S)] or any(math.hypot(x - i, y - j) < (c + k) * 1.25 for i, j, k in put_): continue
+        put_.append((x, y, c)); d = np.hypot(xx - x, yy - y) / c * (1 + wob * .5)
+        cr += (np.exp(-((d - 1) / .26) ** 2) * .75 - np.clip(1.1 - d, 0, .45) * 2.3) * (d < 1.8) * (1 - .4 * sea) * min(1.5, (c / 5) ** .8)
+    moon = np.array((.70, .70, .685)) * ((1 - .54 * sea) * (.80 + .34 * tex) * (1 + .42 * np.clip(rays, 0, 1)) * (1 + .16 * np.clip(cr, -1, 1)))[..., None]
+    l.up(disc, 12, 60, moon, metal=True)
+    l.h += disc * (cr * 1.7 + (tex - .5) * 2.2 * (1 - .6 * sea) - sea * 1.2); l.gloss = l.gloss * (1 - disc) + .45 * disc
+    return l.out('steel', rough=.12)
 
 
 def glass():

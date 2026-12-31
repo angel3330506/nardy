@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 sys.path.insert(0, os.path.dirname(__file__))
+import halves as hv
 from render_boards import S, W, H, rrect, circle, lines, ptX, is_top, fbm, poly
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
@@ -37,21 +38,13 @@ def stamp(dst, src, x0, y0, sc, flipv=False, fliph=False):
 
 def build():
     yy, xx = np.mgrid[0:H, 0:W] / S
-    body = rrect(0, 0, 1100, 700, 18, aa=.8)
-    d = ndi.distance_transform_edt(body > .5) / S
-    h = 26 * np.clip(d / 12, 0, 1) ** .55 - 3 * np.exp(-((d - 16) / 2) ** 2)
+    bx = hv.box(field_r=8); body, h, fields = bx['body'], bx['h'], bx['fields']
     # белый акрил: чуть тёплый, с едва заметной неровностью литья
     alb = np.ones((H, W, 3)) * np.array((.84, .83, .80))
     alb = alb * (.975 + .05 * fbm(H, W, 3, 4, 21, 3))[..., None]
-    fields = np.maximum(rrect(30, 30, 470, 670, 8), rrect(530, 30, 970, 670, 8))
-    h -= ndi.gaussian_filter(fields, 1.2 * S) * 4
     edge = np.clip(ndi.grey_dilation(fields, size=5) - fields, 0, 1)
     alb = alb * (1 - edge[..., None] * .18)
-    gap = rrect(497, 20, 503, 680, 2); h -= gap * 14; alb = alb * (1 - gap[..., None] * .55)
-    for y0 in (40, 360):                                       # лотки для выброшенных шашек
-        tm = rrect(1022, y0, 1088, y0 + 300, 30)
-        dd = ndi.distance_transform_edt(tm > .5) / S
-        h -= tm * 16 * (1 - np.exp(-dd / 10)); alb = alb * (1 - tm[..., None] * .06)
+    alb = alb * hv.contact(fields, .3, 7)[..., None] * (1 - bx['trays'][..., None] * .06)
     # арки у основания пунктов: прозрачный акрил — полукруглые гнёзда, между ними острые «зубцы» бортика
     bayR, bayY = 34, 70
     discs = np.zeros((H, W))
@@ -60,8 +53,8 @@ def build():
         discs = np.maximum(discs, circle(ptX(i), cy, bayR, aa=.6) * ((yy > cy) if is_top(i) else (yy < cy)) + circle(ptX(i), cy, bayR, aa=.6) * 0)
         discs = np.maximum(discs, circle(ptX(i), cy, bayR, aa=.6))
     band = np.zeros((H, W))
-    for x0 in (30, 530):
-        band = np.maximum(band, rrect(x0, 30, x0 + 440, bayY, 2, aa=.5) + rrect(x0, 700 - bayY, x0 + 440, 670, 2, aa=.5))
+    for x0, x1 in hv.FIELDS:
+        band = np.maximum(band, rrect(x0, 30, x1, bayY, 2, aa=.5) + rrect(x0, 700 - bayY, x1, 670, 2, aa=.5))
     band = np.clip(band, 0, 1) * (1 - discs)                  # зубцы между арками
     h += ndi.gaussian_filter(band, .8 * S) * 3.2
     rim = np.clip(ndi.grey_dilation(band, size=int(3 * S)) - band, 0, 1) * fields
@@ -90,13 +83,13 @@ def build():
     dm = ink('diamond'); R = 80
     ys, xs = np.nonzero(dm > .25); dm = dm[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     dsc = .86 * R / (max(dm.shape) / 4)
-    for cx in (250, 750):
+    for cx in hv.CX:
         dw, dh = dm.shape[1] / 2 * dsc, dm.shape[0] / 2 * dsc
         stamp(INK, dm, cx - dw / 2, 350 - dh / 2, dsc)
         INK = np.maximum(INK, lines([[(cx, 350 - R), (cx + R, 350), (cx, 350 + R), (cx - R, 350), (cx, 350 - R)]], 1.15, aa=.45))
     # узорные вставки у длинных краёв поля, как на фото
     side = ink('side'); s2 = ink('side2'); ssc = .52
-    for x, m, fl in ((50, side, True), (950, side, False), (450, s2, False), (550, s2, True)):
+    for x, m, fl in ((112, side, True), (988, side, False), (508, s2, False), (592, s2, True)):
         hh, ww = m.shape[0] / 2 * ssc, m.shape[1] / 2 * ssc
         stamp(INK, m, x - ww / 2, 350 - hh / 2, ssc, fliph=fl)
     INK = np.clip(INK * fields * (1 - band), 0, 1)
@@ -105,13 +98,13 @@ def build():
     # петли: маленькие хромированные, как на фото
     metal = np.zeros((H, W))
     for y in (130, 570):
-        pl = np.maximum(rrect(486, y - 22, 497, y + 22, 2), rrect(503, y - 22, 514, y + 22, 2))
-        kn = rrect(496, y - 24, 504, y + 24, 3)
+        pl = np.maximum(rrect(533, y - 22, 547, y + 22, 2), rrect(553, y - 22, 567, y + 22, 2))
+        kn = rrect(546, y - 24, 554, y + 24, 3)
         m = np.clip(pl + kn, 0, 1)
         alb = alb * (1 - m[..., None]) + np.array((.78, .79, .80)) * m[..., None]
-        h = h * (1 - m) + m * (h + 1.5 + kn * 2.5); metal = np.maximum(metal, m)
+        h = h * (1 - m) + m * (hv.WALL + 1.5 + kn * 2.5); metal = np.maximum(metal, m)
         for sy in (-12, 12):
-            for sx in (491.5, 508.5):
+            for sx in (539, 561):
                 sc_ = circle(sx, y + sy, 2.2); alb = alb * (1 - sc_[..., None] * .4)
     gloss = np.ones((H, W)) * .4                               # полуматовый: глянцевый белый целиком отражает лампу
     return dict(h=h, alb=np.clip(alb, 0, 1), gloss=gloss, metal=metal, alpha=body)
@@ -119,6 +112,6 @@ def build():
 
 if __name__ == '__main__':
     out = build()
-    np.savez_compressed(os.path.join(ROOT, '.preview', 'layers-gravura.npz'), **{k: np.asarray(v, np.float32) for k, v in out.items()})
+    hv.dump('gravura', out['alb'], out['h'], out['gloss'], out['metal'], out['alpha'])
     Image.fromarray((np.clip(out['alb'], 0, 1) * 255).astype(np.uint8)).resize((1100, 700)).save(os.path.join(ROOT, '.preview', 'gravura-alb.png'))
     print('saved layers gravura')

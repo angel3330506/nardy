@@ -31,8 +31,8 @@ jobs:
           for N in Gold Silver; do D=ios/App/App/Assets.xcassets/AppIcon$N.appiconset; mkdir -p $D
             cp ../ios-shell/AppIcon-$N-1024.png $D/icon.png
             printf '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > $D/Contents.json; done
-          # экран загрузки: тёмный, с иконкой игры
-          for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp ../ios-shell/splash-2732.png "$f"; done
+          # картинка запуска: чёрная, как первый кадр заставки, — игра начинается сразу с Аревахача
+          for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp ../ios-shell/launch-2732.png "$f"; done
           # без статус-бара, поворот в любую сторону, полноэкранно
           P=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Нарды" $P || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Нарды" $P

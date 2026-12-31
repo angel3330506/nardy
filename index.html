@@ -17,6 +17,12 @@ try{ var pb=JSON.parse(localStorage.getItem('nardy-boot')||'null');
   localStorage.setItem('nardy-boot',JSON.stringify({t:Date.now(),s:'start'}));
   setTimeout(function(){ try{ localStorage.setItem('nardy-boot',JSON.stringify({t:Date.now(),s:'ok'})); }catch(e){} },15000);
 }catch(e){}
+/* приложение: страница перезапустилась в уже открытой игре (перенос прогресса, новая сборка, сбой движка) — заставка второй раз не нужна.
+   Последние перезапуски с причиной уходят вместе с сообщением об ошибке */
+if(window.APP_BUILD) try{ if(sessionStorage.getItem('nardy-live')){ window.__bootRecover=true;
+    var rl=JSON.parse(localStorage.getItem('nardy-reloads')||'[]'); rl.push([new Date().toISOString().slice(0,19),sessionStorage.getItem('nardy-why')||'?']);
+    localStorage.setItem('nardy-reloads',JSON.stringify(rl.slice(-8))); }
+  sessionStorage.setItem('nardy-live','1'); sessionStorage.removeItem('nardy-why'); }catch(e){}
 /* заставка: чёрный экран с самого первого кадра, чтобы меню не мелькало до её запуска */
 try{ var q=new URLSearchParams(location.search);
   if(!window.__bootRecover&&!(q.has('mock')&&!q.has('intro'))&&!q.get('room')&&!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.className+=' introPending'; setTimeout(function(){ document.documentElement.classList.remove('introPending'); },5000); } }catch(e){}</script>
@@ -1173,7 +1179,7 @@ function probeFps(){
 // GAME_VERSION — для людей, меняется при крупных обновлениях; APP_VERSION — номер сборки для кэша, растёт при каждой выкладке
 const GAME_VERSION='1.0';
 const APP_FEED='https://github.com/angel3330506/nardy/releases/download/app-latest/';   // правки для приложений (.github/workflows/app-update.yml)
-const APP_VERSION='182';   // совпадает с V в sw.js: номер сборки (имя кэша)
+const APP_VERSION='183';   // совпадает с V в sw.js: номер сборки (имя кэша)
 // AV — короткие хеши содержимого картинок (их пишет tools/stamp.py): адрес меняется, только когда меняется сам файл,
 // поэтому после обновления заново качается лишь то, что изменилось
 /*AV*/const AV={"boards/ararat-thumb.webp":"f1569051","boards/ararat.webp":"5b050629","boards/ck-beech.png":"60eee624","boards/ck-bronze.png":"11a423c6","boards/ck-copper.png":"bc032e47","boards/ck-gold.png":"97b4ba27","boards/ck-ivory.png":"0ff081f6","boards/ck-khatam.png":"04f73c74","boards/ck-khatamd.png":"f70b46b6","boards/ck-onyx.png":"b00efc39","boards/ck-pearl.png":"a186fc09","boards/ck-pomegranate.png":"c01d6f0f","boards/ck-silver.png":"75940de6","boards/ck-walnut.png":"047ee674","boards/ckside-beech.png":"2e4a01b1","boards/ckside-bronze.png":"700fbb0d","boards/ckside-copper.png":"54a53742","boards/ckside-gold.png":"f3c3b036","boards/ckside-ivory.png":"cce1b2d9","boards/ckside-khatam.png":"ba9fea77","boards/ckside-khatamd.png":"bb2cd930","boards/ckside-onyx.png":"3695f6bf","boards/ckside-pearl.png":"d9c5e6f3","boards/ckside-pomegranate.png":"79fe0975","boards/ckside-silver.png":"6d16c666","boards/ckside-walnut.png":"bc0fa647","boards/die-1.png":"2d6046dd","boards/die-2.png":"dba1ef51","boards/die-3.png":"c4754c62","boards/die-4.png":"c26495e1","boards/die-5.png":"49661381","boards/die-6.png":"3d46b683","boards/die-amber-1.png":"105d06f3","boards/die-amber-2.png":"f7695264","boards/die-amber-3.png":"518fcc5b","boards/die-amber-4.png":"82e42d65","boards/die-amber-5.png":"a53a1fed","boards/die-amber-6.png":"6114a46b","boards/die-gold-1.png":"606f1c7a","boards/die-gold-2.png":"68eb7219","boards/die-gold-3.png":"4abf64c2","boards/die-gold-4.png":"7ff8a963","boards/die-gold-5.png":"9f589a63","boards/die-gold-6.png":"f67c180d","boards/die-wood-1.png":"f9fecd23","boards/die-wood-2.png":"dad9e71b","boards/die-wood-3.png":"ebe40557","boards/die-wood-4.png":"f8c4f6d2","boards/die-wood-5.png":"239c202c","boards/die-wood-6.png":"ea05a4a3","boards/glass-lid.webp":"76bb5ad7","boards/glass-thumb.webp":"d1d5874e","boards/glass.webp":"89886329","boards/goldrev-lid-plain.webp":"4f796b48","boards/goldrev-lid.webp":"eea99825","boards/goldrev-med-l.webp":"5b5b9f30","boards/goldrev-med-r.webp":"18cc7c41","boards/goldrev-thumb.webp":"b5e7c04b","boards/goldrev.webp":"a0ad8302","boards/gravura-lid-order.png":"b12e4361","boards/gravura-lid-plain.webp":"e9366ab5","boards/gravura-lid.webp":"500e3194","boards/gravura-thumb.webp":"3227b3e5","boards/gravura.webp":"5408d7f4","boards/intro-rev-w.webp":"c1e7a4bf","boards/intro-rev.webp":"3e2d869a","boards/leafshade.webp":"8666bd89","boards/lid-plain.webp":"d11113e7","boards/lid.webp":"9335a3df","boards/maple.webp":"c7e0d43c","boards/night-lid.webp":"c31a263c","boards/night-thumb.webp":"e917ac37","boards/night.webp":"6052c284","boards/plaque.webp":"6c60c0b6","boards/pomegranate-lid.webp":"7759f819","boards/pomegranate-thumb.webp":"9ea1ca74","boards/pomegranate.webp":"92d2d36e","boards/prop-beads.webp":"01fd0477","boards/prop-cup.webp":"67e8e539","boards/prop-pack.webp":"a1f55e5d","boards/pt-ararat-long.png":"b706af0c","boards/pt-ararat-short.png":"0d9bdbb6","boards/pt-glass-long.png":"2474d3b3","boards/pt-glass-short.png":"2474d3b3","boards/pt-goldrev-long.png":"b706af0c","boards/pt-goldrev-short.png":"0d9bdbb6","boards/pt-gravura-long.png":"e2440a04","boards/pt-gravura-short.png":"e2440a04","boards/pt-night-long.png":"cadf1c4f","boards/pt-night-short.png":"cadf1c4f","boards/pt-pomegranate-long.png":"b706af0c","boards/pt-pomegranate-short.png":"0d9bdbb6","boards/pt-sevan-long.png":"b706af0c","boards/pt-sevan-short.png":"0d9bdbb6","boards/pt-winter-long.png":"b706af0c","boards/pt-winter-short.png":"0d9bdbb6","boards/pt-yerevan-long.png":"f28ec383","boards/pt-yerevan-short.png":"78fa0ed8","boards/sevan-lid.webp":"cef81d0d","boards/sevan-thumb.webp":"de8cb0e2","boards/sevan.webp":"e44ac415","boards/table.webp":"d353fc6c","boards/walnut-plank.webp":"3f05219c","boards/winter-lid.webp":"5c82d644","boards/winter-thumb.webp":"74007f0b","boards/winter.webp":"6241e36e","boards/yerevan-lid.webp":"c28eb8af","boards/yerevan-thumb.webp":"250389b2","boards/yerevan.webp":"a1a22296"};/*/AV*/
@@ -2717,7 +2723,7 @@ $('bugSend').addEventListener('click',async()=>{
     await NETB.init();
     const img=$('bugShot').checked?await bugShot:null;
     const rep={text:text.slice(0,1500),name:myName(),v:APP_VERSION,ua:navigator.userAgent.slice(0,200),t:Date.now(),
-      state:G?JSON.stringify({mode,phase:G.phase,turn:G.turn,dice:G.dice,rem:G.rem,key:key(G.s),level:G.level,skin:settings.skin}).slice(0,2000):'',
+      state:G||APP?JSON.stringify({...(APP?{reloads:localStorage.getItem('nardy-reloads')}:{}),...(G?{mode,phase:G.phase,turn:G.turn,dice:G.dice,rem:G.rem,key:key(G.s),level:G.level,skin:settings.skin}:{})}).slice(0,2000):'',
       ...(img&&img.length<900000?{img}:{}), ...(BUGPICS.length?{pics:BUGPICS.slice(0,3)}:{})};
     // в Telegram — без ожидания ответа (text/plain: без CORS-предзапроса); в базу — как раньше
     if(BUG_HOOK&&!MOCK) fetch(BUG_HOOK,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(rep)}).catch(()=>{});
@@ -4466,24 +4472,32 @@ if(APP){
   // кэш прежнего приложения, которое открывало сайт, больше не нужен
   try{ caches.keys().then(ks=>ks.filter(k=>k.startsWith('nardy-v')).forEach(k=>caches.delete(k))).catch(()=>{}); }catch(e){}
   // iPhone: прогресс прежней версии лежит в хранилище сайта — переносим один раз, пока игрок в меню. Без сети повторим при следующем запуске
+  const leave=(why,go,over)=>{   // уходим на перезапуск мягко: меню гаснет, а не мигает
+    const a=document.body.animate([{opacity:1},{opacity:0}],{duration:250,fill:'forwards'}); setTimeout(()=>{
+      if(!idle(over)) return a.cancel();                    // успел начать партию или открыть окно — не мешаем, в другой раз
+      try{ sessionStorage.setItem('nardy-why',why); }catch(e){} go(); setTimeout(()=>a.cancel(),6000); },260); };
   const MOVED='nardy-moved', N=CP.NardyNative;
   const moveOld=async()=>{
     if(!N||!N.oldProgress||localStorage.getItem(MOVED)||!idle('tutorSheet')) return;   // у «новичка» открыто предложение обучения — это не помеха
     const {ls={},fb=[]}=JSON.parse((await N.oldProgress()).data);
-    if(!idle('tutorSheet')) return;                         // начал партию, пока грузилось, — перенесём в другой раз
-    const keys=Object.keys(ls).filter(k=>k.startsWith('nardy-')&&!['nardy-boot',MOVED].includes(k));
-    if(keys.length&&fb.length) await new Promise((ok,no)=>{  // вход Firebase: тот же игрок, рейтинг и друзья
-      const o=indexedDB.open('firebaseLocalStorageDb',1);
-      o.onupgradeneeded=()=>o.result.createObjectStore('firebaseLocalStorage',{keyPath:'fbase_key'});
-      o.onerror=no; o.onsuccess=()=>{ const t=o.result.transaction('firebaseLocalStorage','readwrite'); fb.forEach(x=>t.objectStore('firebaseLocalStorage').put(x));
-        t.oncomplete=()=>{ o.result.close(); ok(); }; t.onerror=no; }; });
-    keys.forEach(k=>localStorage.setItem(k,ls[k])); localStorage.setItem(MOVED,'1');
-    if(keys.length) location.reload();
+    const keys=Object.keys(ls).filter(k=>k.startsWith('nardy-')&&!['nardy-boot','nardy-reloads',MOVED].includes(k));
+    if(!keys.length){ localStorage.setItem(MOVED,'1'); return; }
+    leave('move',async()=>{
+      try{
+        if(fb.length) await new Promise((ok,no)=>{            // вход Firebase: тот же игрок, рейтинг и друзья
+          const o=indexedDB.open('firebaseLocalStorageDb',1);
+          o.onupgradeneeded=()=>o.result.createObjectStore('firebaseLocalStorage',{keyPath:'fbase_key'});
+          o.onerror=no; o.onsuccess=()=>{ const t=o.result.transaction('firebaseLocalStorage','readwrite'); fb.forEach(x=>t.objectStore('firebaseLocalStorage').put(x));
+            t.oncomplete=()=>{ o.result.close(); ok(); }; t.onerror=no; }; });
+        keys.forEach(k=>localStorage.setItem(k,ls[k])); localStorage.setItem(MOVED,'1');
+      }catch(e){}
+      location.reload();
+    },'tutorSheet');
   };
-  const idle=over=>!NET&&!document.hidden&&!document.body.classList.contains('playing')&&!$('menu').hidden&&!document.documentElement.classList.contains('introPending')
-    &&![...document.querySelectorAll('.win,.sheet,.drawer-back')].some(e=>e.id!==over&&!e.hidden&&e.getClientRects().length);
+  const idle=over=>!NET&&!document.hidden&&!document.body.classList.contains('playing')&&!$('menu').hidden&&!$('menu').classList.contains('opening')&&!document.documentElement.classList.contains('introPending')
+    &&!document.body.classList.contains('intro')&&!document.body.classList.contains('introOut')&&![...document.querySelectorAll('.win,.sheet,.drawer-back')].some(e=>e.id!==over&&!e.hidden&&e.getClientRects().length);
   let ready=null, busy=false, last=0;
-  window.__appUpdate=()=>{ if(!ready||!idle()) return; const id=ready; ready=null; UP.set({id}).catch(()=>{}); };
+  window.__appUpdate=()=>{ if(!ready||!idle()) return; const id=ready; leave('update',()=>{ if(ready!==id) return; ready=null; UP.set({id}).catch(()=>{}); }); };
   const check=async()=>{
     if(!UP||!HTTP||busy||ready||Date.now()-last<60000) return; busy=true; last=Date.now();
     try{
@@ -4496,7 +4510,7 @@ if(APP){
       ready=b.id; window.__appUpdate();
     }catch(e){} finally{ busy=false; }
   };
-  setTimeout(()=>moveOld().catch(()=>{}).then(check),4000);
+  afterIntro(()=>setTimeout(()=>moveOld().catch(()=>{}).then(check),1500));   // пока идёт заставка, ничего не перезапускаем
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ window.__appUpdate(); check(); } });
 }
 $('appVer').textContent=`Версия ${GAME_VERSION} (${APP_VERSION})`;   // номер сборки — чтобы было видно, обновилась ли игра

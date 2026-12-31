@@ -14,7 +14,8 @@ def checker(kind):
     R = N * .47; r = np.hypot(x, y) / R
     alpha = np.clip((1 - r) * R / 1.5, 0, 1)
     # точёный профиль: борт со скруглённой кромкой, верх чуть выпуклый
-    h = np.minimum(np.sqrt(np.clip(1 - r ** 2, 0, 1)) * .05 + .16, np.clip((1 - r) / .09, 0, 1) ** .5 * .2)
+    # кромка — фаска не круче ~50°: отвесный край ловил блики лака и давал вокруг шашки светлую кайму
+    h = np.sqrt(np.clip(1 - r ** 2, 0, 1)) * .04 + .16 - .03 * (1 - np.clip((1 - r) / .12, 0, 1)) ** 2 - .04 * np.clip((r - .9) / .1, 0, 1) ** 2 * .3
     g = lambda rad, d, w: -np.exp(-((r - rad) / w) ** 2) * d
     metal = np.zeros((N, N))
     grooves = lambda: g(.80, .018, .012) + g(.60, .015, .01) + g(.38, .012, .009) + g(.16, .01, .008)
@@ -79,7 +80,7 @@ def checker(kind):
         alb = alb * (1 - (np.exp(-((r - .8) / .013) ** 2) + np.exp(-((r - .6) / .011) ** 2) + np.exp(-((r - .38) / .01) ** 2))[..., None] * .35)
         gloss = 1.0
     else:
-        base = (.93, .89, .80) if kind == 'ivory' else (.035, .035, .04)
+        base = (.93, .89, .80) if kind == 'ivory' else (.05, .05, .058)
         alb = np.ones((N, N, 3)) * np.array(base) * (1 + (vnoise(N, N, 6, 6, 93) - .5)[..., None] * .05)
         sp = star_halves(0, 0, R * .55, R * .2, 8)
         def pm(pts):
@@ -143,7 +144,9 @@ def die_face(v, mat='bone'):
 if __name__ == '__main__':
     out = os.path.join(os.path.dirname(__file__), '..', '.preview')
     for k in ('ivory', 'onyx', 'beech', 'walnut', 'pomegranate', 'pearl', 'copper', 'bronze', 'gold', 'silver', 'khatam', 'khatamd'):
-        np.savez_compressed(os.path.join(out, f'piece-ck-{k}.npz'), **checker(k))
+        c = checker(k); y, x = np.mgrid[0:N, 0:N] - (N - 1) / 2
+        c['edge'] = np.clip((np.hypot(x, y) / (N * .47) - .93) / .06, 0, 1)      # самый край: матовый и темнее, без отражений
+        c['alb'] = c['alb'] * (1 - .45 * c['edge'][..., None]); np.savez_compressed(os.path.join(out, f'piece-ck-{k}.npz'), **c)
     for mat in ('bone', 'wood', 'amber', 'gold'):
         for v in range(1, 7):
             np.savez_compressed(os.path.join(out, f'piece-die-{mat}-{v}.npz'), **die_face(v, mat))

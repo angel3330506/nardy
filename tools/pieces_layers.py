@@ -55,12 +55,10 @@ def checker(kind):
         h = h - disc * .006
         return dict(h=h, alb=alb, alpha=alpha, gloss=np.full((N, N), 1.0), metal=np.zeros((N, N)))
     if kind == 'pearl':
-        # перламутр: белый с радужными переливами, тонкий серебряный ободок
+        # «жемчужные»: ровный молочно-белый без цветных переливов (Ашот: радужности быть не должно), тонкий серебряный ободок
         rng = np.random.default_rng(7)
         n1 = ndi.gaussian_filter(rng.random((N, N)), 18); n1 = (n1 - n1.min()) / (np.ptp(n1) + 1e-6)
-        hue = (n1 * 1.1 + r * .35) % 1
-        irid = np.stack([.5 + .5 * np.cos(2 * math.pi * (hue + k / 3)) for k in range(3)], -1)
-        alb = np.array((.92, .91, .89)) * .8 + irid * .2
+        alb = np.array((.90, .885, .85)) * (.97 + .05 * n1)[..., None]
         h = h + g(.77, .012, .012)
         ring = np.exp(-((r - .77) / .015) ** 2)
         alb = alb * (1 - ring[..., None]) + np.array((.75, .75, .78)) * ring[..., None]

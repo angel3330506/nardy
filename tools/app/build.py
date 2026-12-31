@@ -1,7 +1,7 @@
 # Игра для приложений (iPhone и Android): папка www, в которой есть всё, — сайт для запуска не нужен.
 # Запуск из корня репозитория: python3 tools/app/build.py <папка_www> [папка_обновления]
 # Со вторым аргументом кладёт туда nardy-<сборка>.zip и latest.json — то, что приложения докачивают сами (app-update.yml).
-import hashlib, json, os, re, shutil, sys, zipfile
+import hashlib, json, os, re, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from vendor import vendor
@@ -15,6 +15,11 @@ assert 'APP_BUILD=true' in html
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(html)
 build = re.search(r"const APP_VERSION='(\d+)'", html).group(1)
 print('www', build)
+# битая сборка не должна дойти до игроков: конфликты слияния, ошибки разбора скриптов, разные номера в index.html и sw.js
+assert not re.search(r'^(<{7}|={7}|>{7})', html, flags=re.M), 'в index.html остались следы конфликта слияния'
+for i, js in enumerate(re.findall(r'<script>(.*?)</script>', html, flags=re.S)):
+    subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)
+assert f"const V = '{build}'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'номер сборки в sw.js другой'
 if len(sys.argv) > 2:
     UPD = os.path.abspath(sys.argv[2]); os.makedirs(UPD, exist_ok=True)
     zp = os.path.join(UPD, f'nardy-{build}.zip')
